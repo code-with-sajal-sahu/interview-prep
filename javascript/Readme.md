@@ -1,5 +1,7 @@
 ## 1. What is hoisting?
 
+Hoisting is JavaScript's behavior of processing declarations during the creation phase of an execution context before executing the code.
+
 Hoisting occurs in two steps: declaration and initialization. When you declare a variable or function in your code, Javascript will hoist the declaration to the top of the current scope during compilation. However, the initialization (assigning a value to a variable or defining the function) remains in place where we have written it in the code.
 
 **Variables:** When a variable is hoisted, it gets declared but isn't assigned a value yet. So if we try to access the variable before assigning a value to it, we won't get an error, but the value will be undefined.
