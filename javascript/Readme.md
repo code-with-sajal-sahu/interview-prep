@@ -328,8 +328,6 @@ x = 10;
 
 ## 3. What is Closure?
 
-## What Is Closure in JavaScript?
-
 A **Closure** in JavaScript is a function that retains access to variables from its outer (lexical) scope, even after the outer function has finished executing.
 
 Closures are created when a function is defined within another scope and retains access to variables from that surrounding lexical environment.
