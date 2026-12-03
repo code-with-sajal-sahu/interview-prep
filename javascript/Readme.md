@@ -788,49 +788,445 @@ The ability of a function scope to access variables from the parent scope is cal
 
 ## 5. Shallow Copy & Deep Copy
 
-Shallow copy and Deep copy are two ways of creating a copy of an object or array.
-**Shallow Copy:** When a reference variable is copied into a new reference variable using assignment operator a shallow copy of the referenced object is created. In simple words a reference variable mainly stores the address of the object it refers to when a new reference variable is assigned the value of the old reference variable the address stored in the old reference variable is copied into the new one this means both the old and new reference variable point to the same object in memory. As a result if the state of the object changes through any of the reference variables it is reflected for both.
+Shallow Copy and Deep Copy are two approaches to copying objects and arrays in JavaScript.
 
-**_Example:_**
+The main difference is how they handle nested objects and references.
+
+### 1. What Is a Shallow Copy?
+
+A **Shallow Copy** creates a new object and copies the properties of the original object into it.
+
+However, if the original object contains nested objects or arrays, their references are copied rather than creating independent copies of those nested values.
+
+As a result:
+- The original and copied objects are different objects.
+- Top-level primitive properties are independent.
+- Nested objects and arrays are shared between both objects.
+
+**Example 1: Reference Assignment (Not a Shallow Copy)**
 
 ```javascript
-let ob1 = {
-  name: "sajal",
-  age: "24",
+let obj1 = {
+    name: "Sajal",
+    age: 24
 };
+
 let obj2 = obj1;
+
 obj2.age = 26;
-console.log(obj1); //output: {name: “sajal”, age: 26}
-console.log(obj2); //output: {name: “sajal”, age: 26}
+
+console.log(obj1);
+console.log(obj2);
 ```
 
-**Deep Copy:** t makes a copy of all the members of old object, allocates a separate memory location for the new object and then assign the copied members the new object. In this way both the objects are independent of each other and in case of any modification to either one, the other one is not affected.
-
-To make deep copy we use JSON parse and stringify methods
-
-**_Example:_**
+**Output:**
 
 ```javascript
-let ob1 = {
-  name: "sajal",
-  age: "24",
+{ name: "Sajal", age: 26 }
+{ name: "Sajal", age: 26 }
+```
+
+**Explanation:**
+
+- `obj1` stores a reference to an object.
+- `obj2 = obj1` copies that reference, not the object itself.
+- Both variables point to the same object.
+- Therefore, changes through either variable affect the same object.
+
+**Important:** This is reference assignment, not shallow copying.
+
+**Example 2: Actual Shallow Copy Using Spread Operator**
+
+```javascript
+let obj1 = {
+    name: "Sajal",
+    age: 24
 };
-let obj2 = JSON.parse(JSON.stringify(obj1));
+
+let obj2 = { ...obj1 };
+
 obj2.age = 26;
-console.log(obj1); //output: {name: “sajal”, age: 24}
-console.log(obj2); //output: {name: “sajal”, age: 26}
+
+console.log(obj1);
+console.log(obj2);
 ```
 
-**Note: 1.** Deep copy can also be created by Object.assign() method and spread operator but the problem is if the object properties contains another object then for the inner objects shallow copy will be created. So it is recommended to use JSON methods for deep copy.
-
-**Note: 2.** This method is useful when the object is small and has serializable properties. But if the object is very large and contains certain non-serializable properties then there is a risk of data loss. Especially if an object contains methods then JSON.stringify() will fail as methods are non-serializable. There are better ways to a deep clone of which one is Lodash which allows cloning methods as well. Lodash is a JavaScript library that provides multiple utility functions and one of the most commonly used functions of the Lodash library is the cloneDeep() method. This method helps in the deep cloning of an object and also clones the non-serializable properties which were a limitation in the JSON.stringify() approach.
-
-**_Example:_**
+**Output:**
 
 ```javascript
-let lodash = require(“lodash”);
-let objCopy = lodash.cloneDeep(originalObj);
+{ name: "Sajal", age: 24 }
+{ name: "Sajal", age: 26 }
 ```
+
+Here, `obj2` is a new object. Changing its top-level `age` property does not affect `obj1`.
+
+**But what happens with nested objects?**
+
+```javascript
+let obj1 = {
+    name: "Sajal",
+    address: {
+        city: "Indore",
+        state: "MP"
+    }
+};
+
+let obj2 = { ...obj1 };
+
+obj2.name = "Rahul";
+obj2.address.city = "Bhopal";
+
+console.log(obj1);
+console.log(obj2);
+```
+
+**Output:**
+
+```javascript
+{
+    name: "Sajal",
+    address: {
+        city: "Bhopal",
+        state: "MP"
+    }
+}
+
+{
+    name: "Rahul",
+    address: {
+        city: "Bhopal",
+        state: "MP"
+    }
+}
+```
+
+**Why did this happen?**
+
+- `obj2` is a new outer object.
+- The `name` property is a primitive value, so it is copied independently.
+- The `address` property contains another object.
+- Its reference is copied, so both objects point to the same nested object.
+- Changing `obj2.address.city` also affects `obj1.address.city`.
+
+### 2. Ways to Create a Shallow Copy
+
+JavaScript provides multiple ways to create shallow copies.
+
+**A. Using the Spread Operator**
+
+```javascript
+const original = {
+    name: "Sajal",
+    age: 24
+};
+
+const copy = { ...original };
+```
+
+**B. Using Object.assign()**
+
+```javascript
+const original = {
+    name: "Sajal",
+    age: 24
+};
+
+const copy = Object.assign({}, original);
+```
+
+**C. Using Array Spread**
+
+```javascript
+const original = [10, 20, 30];
+
+const copy = [...original];
+```
+
+**D. Using Array Methods**
+
+```javascript
+const original = [10, 20, 30];
+
+const copy1 = original.slice();
+const copy2 = original.concat();
+```
+
+All these approaches create shallow copies.
+
+### 3. What Is a Deep Copy?
+
+A **Deep Copy** creates a new object and recursively copies its nested objects and arrays as well.
+
+The original and copied objects have independent nested structures.
+
+As a result:
+- The outer objects are independent.
+- Nested objects are also independently copied.
+- Changes to one copy do not affect the other.
+
+**Example:**
+
+```javascript
+let obj1 = {
+    name: "Sajal",
+    age: 24,
+    address: {
+        city: "Indore",
+        state: "MP"
+    }
+};
+
+let obj2 = structuredClone(obj1);
+
+obj2.age = 26;
+obj2.address.city = "Bhopal";
+
+console.log(obj1);
+console.log(obj2);
+```
+
+**Output:**
+
+```javascript
+{
+    name: "Sajal",
+    age: 24,
+    address: {
+        city: "Indore",
+        state: "MP"
+    }
+}
+
+{
+    name: "Sajal",
+    age: 26,
+    address: {
+        city: "Bhopal",
+        state: "MP"
+    }
+}
+```
+
+**Explanation:**
+
+1. `structuredClone()` creates an independent copy of the object.
+2. Nested objects are copied recursively.
+3. Updating the copied object's properties does not affect the original object.
+
+### 4. Ways to Create a Deep Copy
+
+#### A. Using structuredClone()
+
+`structuredClone()` is a built-in JavaScript method that creates a deep copy of supported values.
+
+```javascript
+const original = {
+    name: "Sajal",
+    address: {
+        city: "Indore"
+    }
+};
+
+const copy = structuredClone(original);
+
+copy.address.city = "Bhopal";
+
+console.log(original.address.city); // Indore
+console.log(copy.address.city);     // Bhopal
+```
+
+**Advantages:**
+- Built into modern JavaScript environments.
+- Supports nested objects and arrays.
+- Supports several built-in types, including `Date`, `Map`, `Set`, and circular references.
+
+**Limitations:**
+- Does not clone functions.
+- Does not preserve custom class prototypes and methods as a general-purpose class cloning mechanism.
+- Some values, such as DOM nodes, cannot be cloned.
+
+#### B. Using JSON.stringify() and JSON.parse()
+
+Another common way to create a deep copy is by converting an object into a JSON string and parsing it back into a new object.
+
+```javascript
+const original = {
+    name: "Sajal",
+    age: 24,
+    address: {
+        city: "Indore"
+    }
+};
+
+const copy = JSON.parse(JSON.stringify(original));
+
+copy.address.city = "Bhopal";
+
+console.log(original.address.city); // Indore
+console.log(copy.address.city);     // Bhopal
+```
+
+**How does it work?**
+
+1. `JSON.stringify()` converts the object into a JSON string.
+2. `JSON.parse()` converts that JSON string into a new JavaScript value.
+3. The resulting object has independent nested objects for supported JSON data.
+
+**Limitations of JSON-based cloning:**
+
+| Data Type / Value | Behavior |
+|---|---|
+| String, Number, Boolean | Preserved |
+| Nested objects and arrays | Copied |
+| `undefined` object properties | Omitted |
+| Function properties | Omitted |
+| Symbol-keyed properties | Omitted |
+| `Date` | Converted to a string |
+| `Map` and `Set` | Generally become empty objects |
+| `NaN` and `Infinity` | Converted to `null` |
+| `BigInt` | Throws a `TypeError` |
+| Circular references | Throws a `TypeError` |
+
+**Important:** JSON cloning is suitable only for simple, JSON-compatible data. It is not a universal deep-cloning solution.
+
+#### C. Using Lodash cloneDeep()
+
+Lodash is a JavaScript utility library that provides a `cloneDeep()` method for deep cloning supported JavaScript values.
+
+**Installation:**
+
+```bash
+npm install lodash
+```
+
+**Example:**
+
+```javascript
+const _ = require("lodash");
+
+const original = {
+    name: "Sajal",
+    address: {
+        city: "Indore"
+    }
+};
+
+const copy = _.cloneDeep(original);
+
+copy.address.city = "Bhopal";
+
+console.log(original.address.city); // Indore
+console.log(copy.address.city);     // Bhopal
+```
+
+**Advantages:**
+- Supports nested objects and arrays.
+- Handles circular references.
+- Supports many built-in JavaScript types.
+- Can clone functions by reference, but does not create independent copies of their internal behavior or closure state.
+
+**Important:** `cloneDeep()` is useful for many complex values, but it does not clone every possible JavaScript value perfectly. For example, custom class instances and special host objects can require specific handling.
+
+### 5. Shallow Copy vs Deep Copy
+
+| Feature | Shallow Copy | Deep Copy |
+|---|---|---|
+| Creates a new outer object | Yes | Yes |
+| Copies top-level properties | Yes | Yes |
+| Copies nested objects independently | No | Yes |
+| Nested references shared | Yes | No, for supported values |
+| Independent nested modifications | No | Yes |
+| Performance | Generally faster | Generally slower |
+| Common methods | Spread, Object.assign | structuredClone, cloneDeep |
+
+### 6. Practical Difference: React State Management
+
+Shallow copying is especially important when working with React state.
+
+React applications often use immutable updates instead of directly modifying existing state objects.
+
+**Incorrect Approach:**
+
+```javascript
+const user = {
+    name: "Sajal",
+    address: {
+        city: "Indore"
+    }
+};
+
+user.address.city = "Bhopal";
+```
+
+This directly modifies the existing object.
+
+**Correct Approach:**
+
+```javascript
+const updatedUser = {
+    ...user,
+    address: {
+        ...user.address,
+        city: "Bhopal"
+    }
+};
+```
+
+Here:
+- A new outer object is created.
+- A new nested `address` object is created.
+- The original object remains unchanged.
+
+This is an example of a nested immutable update using shallow copies at each required level.
+
+### 7. Common Interview Follow-up Questions
+
+**Q1. What is the difference between shallow copy and deep copy?**
+
+A shallow copy creates a new outer object but shares references to nested objects. A deep copy recursively creates independent copies of nested objects and arrays.
+
+**Q2. Is the spread operator a deep copy or shallow copy?**
+
+The spread operator creates a shallow copy. Nested objects and arrays still share their references.
+
+**Q3. Is Object.assign() a deep copy?**
+
+No. `Object.assign()` creates a shallow copy of the source object's own enumerable properties.
+
+**Q4. Is `obj2 = obj1` a shallow copy?**
+
+No. It is reference assignment. Both variables point to the same object.
+
+**Q5. What is the problem with JSON.parse(JSON.stringify())?**
+
+It loses or changes values that JSON cannot represent, such as functions, `undefined`, `Date` objects, `Map`, `Set`, and `BigInt`.
+
+**Q6. What is structuredClone()?**
+
+It is a built-in JavaScript method that creates a deep copy of supported values, including many built-in types and circular references. `structuredClone()` performs deep cloning for supported values, but it cannot clone functions, DOM nodes, and certain other values. If an object contains a function, it throws a DataCloneError. We can exclude the function during cloning and explicitly add it back if required.
+
+**Q7. Can a shallow copy affect the original object?**
+
+Yes. If a nested object is modified through the shallow copy, the original object is affected because both share the same nested reference.
+
+**Q8. Does deep copy always mean better performance?**
+
+No. Deep copying takes more processing time and memory, especially for large or complex objects. Use it only when independent nested data is required.
+
+### 8. Quick Revision
+
+- Reference assignment copies an object reference, not the object.
+- Shallow copy creates a new outer object but shares nested references.
+- Deep copy creates independent copies of nested structures.
+- Spread operator and `Object.assign()` create shallow copies.
+- `structuredClone()` is a built-in deep-cloning option for supported values.
+- JSON stringify/parse has limitations with non-JSON values.
+- Lodash provides `cloneDeep()` for many complex cloning scenarios.
+- In React, use immutable updates and copy every nested level that you modify.
+
+**One-Line Interview Answer:**
+
+A shallow copy creates a new object but shares references to nested objects, whereas a deep copy recursively creates independent copies of nested objects so that modifications to one copy do not affect the other.
 
 ## 6. Function Statement and Function Expressions?
 
@@ -875,46 +1271,345 @@ A function that can accept a function as an argument or return a function as res
 
 A function that always returns the same result if the same arguments are passed. It does not depend on any state or data change during a program execution rather it only depends on its input arguments.
 
-## 12. Event Bubbling
+## 12. What Is Event Propagation, and what are three phases of event propagation?
 
-Event bubbling in Javascript refers to the behavior where an event occurring on a nested element will also trigger the same event on its parent elements all the way up to the root element. It’s like a ripple effect, where the event spreads outwards from the original target element to its ancestors
+Event Propagation is the process through which an event travels through the DOM tree.
 
-Event bubbling is a way that events spread from the element where they occur to its parent elements, and so on.
+JavaScript event propagation has three phases:
 
-For example: let’s say we have a button inside a div. If we click on the button, the onClick event will be called first on the button element, then on the div element and then on the document element.
+1. Capturing Phase
+2. Target Phase
+3. Bubbling Phase
 
-This can be useful if we want to handle an event on all of the elements in a hierarchy. But it can also be a problem if we only want to handle the event on a specific element.
+**Event Propagation Flow:**
 
-To prevent an event from bubbling. We can use the stopPropagation() method. This will stop the event from propagating to any of the ancestor elements.
+```text
+       Document
+          |
+          v
+        HTML
+          |
+          v
+        Body
+          |
+          v
+      Outer Div
+          |
+          v
+      Inner Div
+          |
+          v
+        Button
+          |
+          v
+       Event Target
+```
 
-## 13. Debouncing
+**Capturing Phase:**
 
-It is a technique used to control the rate at which a function is executed. It’s particularly useful when handling events that may trigger frequently, such as scroll or keyboards inputs. Debouncing ensures that the function is called only after a certain period of inactivity since the last event occurrence.
+The event travels from the root of the DOM tree down toward the target element.
 
-“In the debouncing technique no matter how many times user fires the event the attached function will be executed only after the specified time once the user stops firing the event”
+**Target Phase:**
 
-To implement debouncing we use a timer to delay the execution of the function. If the event occurs again before the timer expires, the previous timer is canceled and a new one is set. This way the function is executed only after a predefined period of silence or “debounce time”.
+The event reaches the actual element where the event occurred.
 
-## 14. Throttling
+**Bubbling Phase:**
 
-Throttling is a technique in which no matter how many times the user fires the event the attached function will be executed only once in a given time interval.
+The event travels upward from the target element through its ancestors.
 
-## 15. Phases of Javascript Event
 
-- Capturing Phase
+### 1. What Is Event Capturing?
 
-- Target Phase
+Event Capturing is the opposite of event bubbling.
 
-- Bubbling Phase
+In capturing, the event travels from the root element toward the target element.
 
-## 16. Event Delegation
+To enable event capturing, we pass `true` as the third argument of `addEventListener()` or use the `capture` option.
 
-Event delegation is a technique in javascript where you add an event listener to a parent element instead of individual child elements, allowing you to handle events that occur on the child elements.
-When having multiple elements handled similarly you don’t have to assign a handler for each of them. Instead you can put a single handler on their common ancestor.
-
-**_Example_**
+**Example:**
 
 ```javascript
+document.getElementById("outer").addEventListener(
+    "click",
+    () => {
+        console.log("Outer Div");
+    },
+    true
+);
+
+document.getElementById("inner").addEventListener(
+    "click",
+    () => {
+        console.log("Inner Div");
+    },
+    true
+);
+
+document.getElementById("child").addEventListener(
+    "click",
+    () => {
+        console.log("Button");
+    },
+    true
+);
+```
+
+**Output when the button is clicked:**
+
+```text
+Outer Div
+Inner Div
+Button
+```
+
+**Explanation:**
+
+Because event capturing is enabled, the event travels from the outer div toward the button.
+
+### 2. Event Bubbling in JavaScript
+
+**Event Bubbling** is a behavior in JavaScript where an event triggered on a child element propagates upward through its parent elements until it reaches the root of the document.
+
+In simple words, when we click on a nested element, its parent elements can also receive the same event.
+
+It is like a ripple effect, where an event starts from the target element and travels upward through its ancestors.
+
+#### How Does Event Bubbling Work?
+
+Consider a button inside a `div`, which is inside another `div`.
+
+When we click the button, the click event propagates in the following order:
+
+1. Button
+2. Inner div
+3. Outer div
+4. Body
+5. HTML
+6. Document
+
+**Example:**
+
+```html
+<div id="outer">
+    Outer Div
+
+    <div id="inner">
+        Inner Div
+
+        <button id="child">
+            Click Me
+        </button>
+    </div>
+</div>
+```
+
+```javascript
+document.getElementById("outer").addEventListener("click", () => {
+    console.log("Outer Div Clicked");
+});
+
+document.getElementById("inner").addEventListener("click", () => {
+    console.log("Inner Div Clicked");
+});
+
+document.getElementById("child").addEventListener("click", () => {
+    console.log("Button Clicked");
+});
+```
+
+**Output when the button is clicked:**
+
+```text
+Button Clicked
+Inner Div Clicked
+Outer Div Clicked
+```
+
+**Explanation:**
+
+1. The click event occurs on the button.
+2. The button's event handler executes first.
+3. The event bubbles to the inner div.
+4. The inner div's event handler executes.
+5. The event bubbles to the outer div.
+6. The outer div's event handler executes.
+
+### 3. Difference Between Event Bubbling and Event Capturing
+
+| Feature | Event Bubbling | Event Capturing |
+|---|---|---|
+| Direction | Child to parent | Parent to child |
+| Execution order | Target to root | Root to target |
+| Default behavior | Used by most DOM event listeners | Must be explicitly enabled |
+| Third argument | `false` or omitted | `true` |
+| Common usage | Event delegation | Specialized event handling |
+
+### 4. How to Stop Event Bubbling?
+
+JavaScript provides the `stopPropagation()` method to prevent an event from propagating further through the DOM.
+
+**Example:**
+
+```html
+<div id="parent">
+    Parent Div
+
+    <button id="child">
+        Click Me
+    </button>
+</div>
+```
+
+```javascript
+document.getElementById("parent").addEventListener("click", () => {
+    console.log("Parent Clicked");
+});
+
+document.getElementById("child").addEventListener("click", (event) => {
+    console.log("Button Clicked");
+
+    event.stopPropagation();
+});
+```
+
+**Output:**
+
+```text
+Button Clicked
+```
+
+**Explanation:**
+
+1. The button is clicked.
+2. Its event handler executes.
+3. `event.stopPropagation()` prevents further propagation.
+4. Therefore, the parent's click handler does not execute.
+
+**Important:** `stopPropagation()` stops propagation to other elements, but it does not stop other event listeners attached to the same element from executing.
+
+### 5. What Is stopImmediatePropagation()?
+
+`stopImmediatePropagation()` stops the event from propagating further and also prevents other event listeners on the same element from executing.
+
+**Example:**
+
+```javascript
+const button = document.getElementById("child");
+
+button.addEventListener("click", (event) => {
+    console.log("First Listener");
+
+    event.stopImmediatePropagation();
+});
+
+button.addEventListener("click", () => {
+    console.log("Second Listener");
+});
+```
+
+**Output:**
+
+```text
+First Listener
+```
+
+The second listener does not execute.
+
+**Difference:**
+
+| Method | Stops propagation to ancestors? | Stops other listeners on the same element? |
+|---|---|---|
+| `stopPropagation()` | Yes | No |
+| `stopImmediatePropagation()` | Yes | Yes |
+
+### 6. Event Bubbling in React
+
+React also supports event propagation through its event system.
+
+**Example:**
+
+```jsx
+function App() {
+    const handleParentClick = () => {
+        console.log("Parent Clicked");
+    };
+
+    const handleChildClick = (event) => {
+        console.log("Child Clicked");
+
+        event.stopPropagation();
+    };
+
+    return (
+        <div onClick={handleParentClick}>
+            <button onClick={handleChildClick}>
+                Click Me
+            </button>
+        </div>
+    );
+}
+
+export default App;
+```
+
+**Output:**
+
+```text
+Child Clicked
+```
+
+Because `event.stopPropagation()` is called in the button's handler, the parent's click handler does not execute.
+
+**Important React concepts:**
+
+- React uses a synthetic event system.
+- React event handlers generally follow bubbling behavior.
+- `onClickCapture` can be used to handle events during the capturing phase.
+- `event.stopPropagation()` can stop further propagation.
+- React's event system has implementation details that differ from native DOM listeners, so don't assume every native DOM propagation detail is identical.
+
+### 7. What Is Event Delegation?
+
+**Event Delegation** is a technique where we attach a single event listener to a parent element instead of attaching separate listeners to multiple child elements.
+
+It works because of event bubbling.
+
+**Example:**
+
+```html
+<ul id="parent">
+    <li>Apple</li>
+    <li>Banana</li>
+    <li>Mango</li>
+    <li>Orange</li>
+</ul>
+```
+
+```javascript
+document.getElementById("parent").addEventListener("click", (event) => {
+    if (event.target.matches("li")) {
+        console.log("Selected:", event.target.textContent);
+    }
+});
+```
+
+**Output when Banana is clicked:**
+
+```text
+Selected: Banana
+```
+
+**Explanation:**
+
+1. We attach only one click listener to the `ul`.
+2. When an `li` is clicked, the click event bubbles up to the `ul`.
+3. We use `event.target` to identify the actual clicked element.
+4. We check whether the clicked element is an `li`.
+5. If it is, we handle the event.
+
+**Reactjs Example:**
+
+```jsx
 function ButtonList({ items }) {
   const handleClick = (event) => {
     if (event.target.tagName !== "BUTTON") return;
@@ -936,7 +1631,115 @@ function ButtonList({ items }) {
 }
 ```
 
-## 17. Memoization
+**Advantages of Event Delegation:**
+
+- Reduces the number of event listeners.
+- Improves memory efficiency in lists with many elements.
+- Works with dynamically added child elements.
+- Makes event handling easier to maintain.
+
+### 8. Difference Between event.target and event.currentTarget
+
+These two properties are very important when working with event bubbling and delegation.
+
+- **event.target:** The element where the event originally occurred.
+- **event.currentTarget:** The element whose event listener is currently executing.
+
+**Example:**
+
+```html
+<div id="parent">
+    <button id="child">Click Me</button>
+</div>
+```
+
+```javascript
+document.getElementById("parent").addEventListener("click", (event) => {
+    console.log("Target:", event.target.id);
+    console.log("Current Target:", event.currentTarget.id);
+});
+```
+
+**Output when the button is clicked:**
+
+```text
+Target: child
+Current Target: parent
+```
+
+**Explanation:**
+
+- The button is the original event target.
+- The parent is currently executing the event handler.
+
+### 9. Common Interview Follow-up Questions
+
+**Q1. What is event capturing?**
+
+Event capturing is the process in which an event travels from the root of the DOM tree toward the target element.
+
+**Q2. What is event bubbling?**
+
+Event bubbling is the process in which an event triggered on a child element propagates upward through its parent elements. It can be controlled using `stopPropagation()`, this will stop the event from propagating to any of the ancestor elements.
+
+
+**Q3. How can we stop event bubbling?**
+
+We can use `event.stopPropagation()` to prevent an event from propagating further.
+
+**Q4. What is the difference between preventDefault() and stopPropagation()?**
+
+- `preventDefault()` prevents the browser's default action associated with an event.
+- `stopPropagation()` prevents the event from propagating to other elements.
+
+Example:
+
+```javascript
+document.querySelector("a").addEventListener("click", (event) => {
+    event.preventDefault();
+
+    console.log("Default navigation prevented");
+});
+```
+
+**Q5. What is event delegation?**
+
+Event delegation is a technique where we attach one event listener to a parent element and handle events from its child elements using event bubbling.
+
+**Q6. What is the difference between event.target and event.currentTarget?**
+
+- `event.target` identifies the original event target.
+- `event.currentTarget` identifies the element whose listener is currently executing.
+
+**Q7. Does every JavaScript event support bubbling?**
+
+No. Not every event bubbles. For example, `focus` and `blur` do not bubble in the native DOM. Their alternatives `focusin` and `focusout` do bubble.
+
+### 11. Quick Revision
+
+- Event bubbling means child-to-parent event propagation.
+- Event capturing means parent-to-child event propagation.
+- Event propagation has three phases: capturing, target, and bubbling.
+- `stopPropagation()` stops further propagation.
+- `stopImmediatePropagation()` also stops other listeners on the same element.
+- Event delegation uses bubbling to handle child events through a parent listener.
+- `event.target` identifies the original event target.
+- `event.currentTarget` identifies the element currently executing the handler.
+- `preventDefault()` prevents the browser's default action; it does not stop bubbling.
+
+## 13. Debouncing
+
+It is a technique used to control the rate at which a function is executed. It’s particularly useful when handling events that may trigger frequently, such as scroll or keyboards inputs. Debouncing ensures that the function is called only after a certain period of inactivity since the last event occurrence.
+
+“In the debouncing technique no matter how many times user fires the event the attached function will be executed only after the specified time once the user stops firing the event”
+
+To implement debouncing we use a timer to delay the execution of the function. If the event occurs again before the timer expires, the previous timer is canceled and a new one is set. This way the function is executed only after a predefined period of silence or “debounce time”.
+
+## 14. Throttling
+
+Throttling is a technique in which no matter how many times the user fires the event the attached function will be executed only once in a given time interval.
+
+## 15. Memoization
 
 It is a technique that saves calculated results to improve a function’s efficiency. The arguments given to the function serve as the cache object’s key. If a key is present, the function return the result immediately. Otherwise the function computes the result, saves it in the cache and returns it.
 
