@@ -1729,28 +1729,221 @@ No. Not every event bubbles. For example, `focus` and `blur` do not bubble in th
 
 ## 13. Debouncing
 
-It is a technique used to control the rate at which a function is executed. It’s particularly useful when handling events that may trigger frequently, such as scroll or keyboards inputs. Debouncing ensures that the function is called only after a certain period of inactivity since the last event occurrence.
+**Debouncing** is a technique used to control how frequently a function gets executed. It is particularly useful when handling events that may trigger frequently, such as keyboard inputs, scrolling, resizing, and mouse movements.
 
-“In the debouncing technique no matter how many times user fires the event the attached function will be executed only after the specified time once the user stops firing the event”
+Debouncing ensures that a function is executed only after a specified period of inactivity since the last event occurrence.
 
-To implement debouncing we use a timer to delay the execution of the function. If the event occurs again before the timer expires, the previous timer is canceled and a new one is set. This way the function is executed only after a predefined period of silence or “debounce time”.
+**In simple words:** No matter how many times a user triggers an event, the attached function will execute only once after the user stops triggering that event for the specified amount of time.
+
+### How does Debouncing work?
+
+To implement debouncing, we use a timer to delay the execution of a function.
+
+1. When an event occurs, a timer is started.
+2. If the same event occurs again before the timer expires, the previous timer is cancelled.
+3. A new timer is started with the same delay.
+4. This process continues until the user stops triggering the event.
+5. Once the specified delay passes without another event, the function executes.
+
+### Example: Search Input
+
+Imagine a search input where a user types `JavaScript`.
+
+Without debouncing, an API request might be triggered for every keystroke.
+
+With debouncing (e.g., 500ms), the API request is triggered only after the user stops typing for 500 milliseconds.
+
+### JavaScript Implementation
+
+```javascript
+function debounce(callback, delay) {
+  let timer;
+
+  return function (...args) {
+    clearTimeout(timer);
+
+    timer = setTimeout(() => {
+      callback.apply(this, args);
+    }, delay);
+  };
+}
+
+// Example usage
+function searchUsers(event) {
+  console.log("Searching for:", event.target.value);
+}
+
+const debouncedSearch = debounce(searchUsers, 500);
+
+document
+  .getElementById("search")
+  .addEventListener("input", debouncedSearch);
+```
+
+### Real-World Use Cases
+
+- **Search functionality:** Trigger API requests only after the user stops typing.
+- **Window resizing:** Execute resize calculations after resizing stops.
+- **Autocomplete:** Fetch suggestions after the user finishes typing.
+- **Form validation:** Validate input after the user pauses typing.
+
+### Advantages of Debouncing
+
+- Reduces unnecessary function executions.
+- Minimizes unnecessary API requests.
+- Improves application performance.
+- Reduces unnecessary server load.
 
 ## 14. Throttling
 
-Throttling is a technique in which no matter how many times the user fires the event the attached function will be executed only once in a given time interval.
+**Throttling** is a technique used to control how frequently a function is executed. No matter how many times a user triggers an event, the attached function will execute at most once within a specified time interval.
+
+In simple words, throttling ensures that a function is not executed more frequently than the specified time limit, even if the event is triggered continuously.
+
+### How does Throttling work?
+
+1. When an event occurs for the first time, the function executes immediately.
+2. A timer or timestamp is used to track the execution interval.
+3. If another event occurs before the specified interval expires, the function execution is skipped.
+4. Once the interval expires, the function can execute again when the next event occurs.
+
+### Example: Window Scroll Event
+
+Imagine a user continuously scrolling a webpage.
+
+Without throttling, a scroll event handler might execute hundreds of times.
+
+With throttling (e.g., 1000ms), the function executes at most once per second, even if the user continues scrolling.
+
+### JavaScript Implementation
+
+```javascript
+function throttle(callback, delay) {
+  let lastExecution = 0;
+
+  return function (...args) {
+    const now = Date.now();
+
+    if (now - lastExecution >= delay) {
+      lastExecution = now;
+      callback.apply(this, args);
+    }
+  };
+}
+
+// Example usage
+function handleScroll() {
+  console.log("Scroll event executed!");
+}
+
+const throttledScroll = throttle(handleScroll, 1000);
+
+window.addEventListener("scroll", throttledScroll);
+```
+
+### Real-World Use Cases
+
+- **Scroll events:** Limit how frequently scroll-related calculations execute.
+- **Mouse movements:** Avoid excessive processing during mouse movement.
+- **Window resizing:** Limit resize handler execution frequency.
+- **API requests:** Prevent repeated requests from being triggered too frequently.
+- **Button clicks:** Prevent users from triggering an action repeatedly within a short interval.
+
+### Advantages of Throttling
+
+- Controls function execution frequency.
+- Reduces unnecessary processing.
+- Improves application performance.
+- Helps prevent excessive event handling.
 
 ## 15. Memoization
 
-It is a technique that saves calculated results to improve a function’s efficiency. The arguments given to the function serve as the cache object’s key. If a key is present, the function return the result immediately. Otherwise the function computes the result, saves it in the cache and returns it.
+**Memoization** is an optimization technique used to improve a function's performance by storing (caching) the results of previously computed function calls.
 
-## 18. Ways to create function
+The arguments passed to the function are used as cache keys. When the function is called again with the same arguments, instead of executing the calculation again, it returns the previously stored result directly from the cache.
+
+If the result is not available in the cache, the function performs the calculation, stores the result, and returns it.
+
+### How does Memoization work?
+
+1. A cache object or data structure is created to store previously calculated results.
+2. When a function is called, its arguments are used to generate a cache key.
+3. The function checks whether the result for that key already exists in the cache.
+4. If the result exists, it returns the cached result without performing the calculation again.
+5. If the result does not exist, it performs the calculation, stores the result in the cache, and returns it.
+
+### JavaScript Implementation
+
+**Example: Memoization with a simple function**
+
+```javascript
+function memoize(callback) {
+  const cache = new Map();
+
+  return function (...args) {
+    const key = JSON.stringify(args);
+
+    if (cache.has(key)) {
+      console.log("Fetching from cache");
+      return cache.get(key);
+    }
+
+    console.log("Calculating result");
+
+    const result = callback.apply(this, args);
+
+    cache.set(key, result);
+
+    return result;
+  };
+}
+
+function add(a, b) {
+  return a + b;
+}
+
+const memoizedAdd = memoize(add);
+
+console.log(memoizedAdd(10, 20)); // Calculating result
+// 30
+
+console.log(memoizedAdd(10, 20)); // Fetching from cache
+// 30
+
+console.log(memoizedAdd(5, 10)); // Calculating result
+// 15
+```
+
+### Real-World Use Cases
+
+- **Expensive calculations:** Avoid repeating complex mathematical operations.
+- **Recursive functions:** Optimize recursive calculations such as Fibonacci.
+- **API/data processing:** Cache results of expensive computations when the data and cache validity allow it.
+- **React applications:** Use `useMemo` to cache calculated values between renders when dependencies haven't changed.
+- **Dynamic programming:** Store previously computed subproblem results to avoid redundant calculations.
+
+### Advantages of Memoization
+
+- Avoids redundant calculations.
+- Improves performance for repeated function calls with identical inputs.
+- Reduces unnecessary computational work.
+- Particularly useful for expensive and recursive computations.
+
+### Limitations of Memoization
+
+- Requires additional memory to store cached results.
+- Cache invalidation can become challenging when underlying data changes.
+- Not useful for functions that rarely receive the same inputs.
+- Functions with side effects or changing external dependencies should not be memoized without careful consideration.
+
+## 16. Ways to create function
 
 - Function Declaration
 - Function Expression
 - Arrow Function
 - Generator Function
 
-## 19. Arrow functions advantages
+## 17. Arrow functions advantages
 
 - Allows us to write shorter function syntax.
 
@@ -1806,53 +1999,646 @@ console.log(squares);
 // [1, 4, 9, 16, 25]
 ```
 
-## 20. What is function currying?
+## 18. Function Currying
 
-Function currying is a process in which we convert a function with multiple parameters to a chain of functions with a single parameter.
+**Function Currying** is a technique in JavaScript in which a function that accepts multiple arguments is transformed into a sequence (chain) of functions, where each function takes one argument at a time.
 
-**_Example:_**
+In simple words, instead of passing all arguments to a function at once, we pass them one by one through a chain of function calls.
+
+### Example
+
+**1. Normal Function**
 
 ```javascript
-//Normal function
 function sum(a, b) {
   return a + b;
 }
 
-//curried function
+console.log(sum(1, 2)); // 3
+```
+
+**2. Curried Function**
+
+```javascript
 function currySum(a) {
   return function (b) {
     return a + b;
   };
 }
-console.log(sum(1, 2)); // 3
+
 console.log(currySum(1)(2)); // 3
 ```
 
-We simply wrap a function inside a function, which means we are going to return a function from another function to obtain this kind of translation. The parent function takes the first provided argument and returns the function that takes the next argument and this keeps on repeating till the number of arguments ends. Hopefully, the function that receives the last argument returns the expected result.
+Here:
+- `currySum(1)` receives the first argument and returns another function.
+- The returned function receives the second argument.
+- Once all required arguments are received, the final function returns the result.
 
-Use:
+### How does Function Currying work?
 
-- It helps us to create a higher-order function.
-- It reduces the chances of error in our function by dividing it into multiple smaller functions that can handle one responsibility.
+1. The parent function receives the first argument.
+2. It returns another function that accepts the next argument.
+3. This process continues until all required arguments are received.
+4. The final function performs the operation and returns the expected result.
 
-## 21. Prototype Chaining
+### Currying with Multiple Arguments
 
-**Prototype:** A prototype is an object from which another object is inherited. We can say a prototype as a blueprint or a template. Every object in javascript has an associated prototype, which defines the common properties and methods shared by objects of the same type or class.
-**Prototype Chaining:** It is like a family tree of objects. When we try to access a property or a method on an object, javascript looks in the object itself first. If it doesn’t find it, it looks in the object’s prototype. If it still doesn't find it, it keeps going up the chain until it either finds the property / method or reaches the end of the chain.
+```javascript
+function multiply(a) {
+  return function (b) {
+    return function (c) {
+      return a * b * c;
+    };
+  };
+}
 
-## 22. Strict Mode
+console.log(multiply(2)(3)(4)); // 24
+```
 
-EcmaScript 5 introduced a strict mode that executed the programs and functions strictly. To use strict mode, we write “use strict”; on the top of our javascript file
+### Using Arrow Functions
 
-## 23. Scope
+We can also implement currying using arrow functions:
 
-A scope is a code section allowing us to access specific variables and functions. It determines the visibility of variables and functions. Variables and functions declared within a particular scope cannot be accessible outside the scope.
+```javascript
+const multiply = (a) => (b) => (c) => a * b * c;
 
-## 24. Local storage vs Session storage
+console.log(multiply(2)(3)(4)); // 24
+```
 
-Local storage persists the data even when we close the browser while session storage removes the data when we close the browser tab.
+### Uses of Function Currying
 
-## 25. Callback hell
+- **Higher-Order Functions:** Currying creates functions that return other functions, making it useful when working with higher-order functions.
+- **Reusability:** Allows us to create reusable functions with some arguments already provided.
+- **Partial Application:** Helps create specialized functions by fixing some arguments in advance.
+- **Function Composition:** Makes it easier to combine small, reusable functions.
+- **Avoiding Repetition:** Allows us to configure a function once and reuse it with different inputs.
+
+### Practical Example: Creating Reusable Functions
+
+```javascript
+function calculateDiscount(discount) {
+  return function (price) {
+    return price - (price * discount) / 100;
+  };
+}
+
+const tenPercentDiscount = calculateDiscount(10);
+const twentyPercentDiscount = calculateDiscount(20);
+
+console.log(tenPercentDiscount(1000));  // 900
+console.log(twentyPercentDiscount(1000)); // 800
+console.log(tenPercentDiscount(2000));  // 1800
+```
+
+Here, we create reusable discount functions by fixing the discount percentage in advance.
+
+
+## 19. Prototype and Prototype Chaining
+
+### 1. What is a Prototype?
+
+A **Prototype** is an object from which another object can inherit properties and methods.
+
+In JavaScript, objects can inherit properties and methods from other objects through a mechanism called **Prototypal Inheritance**.
+
+A prototype acts like a shared object containing properties and methods that can be accessed by other objects.
+
+Every ordinary JavaScript object has an internal prototype link (`[[Prototype]]`), which points to another object or `null`.
+
+We can access an object's prototype using:
+
+```javascript
+Object.getPrototypeOf(obj);
+```
+
+We can also use `__proto__` to access the prototype, but `Object.getPrototypeOf()` is preferred.
+
+### 2. What is Prototype Chaining?
+
+**Prototype Chaining** is the mechanism through which JavaScript searches for a property or method in an object and, if it cannot find it, continues searching through its prototype and subsequent prototypes.
+
+When we try to access a property or method:
+
+1. JavaScript first checks whether the property exists on the object itself.
+2. If it doesn't exist, JavaScript checks the object's prototype.
+3. If it still doesn't find the property, it continues searching through the prototype's prototype.
+4. This process continues until the property is found or the end of the chain (`null`) is reached.
+5. If the property is not found, JavaScript returns `undefined`.
+
+### 3. Example of Prototype Chaining
+
+```javascript
+const parent = {
+  name: "Parent",
+  greet() {
+    return "Hello from Parent";
+  }
+};
+
+const child = {
+  age: 25
+};
+
+// Set parent as the prototype of child
+Object.setPrototypeOf(child, parent);
+
+console.log(child.age);   // 25 (own property)
+console.log(child.name);  // Parent (inherited property)
+console.log(child.greet()); // Hello from Parent
+```
+
+Here:
+- `child` has its own property `age`.
+- `parent` has the property `name` and method `greet()`.
+- `child` inherits properties and methods from `parent` through its prototype link.
+
+### 4. Understanding the Prototype Chain
+
+```text
+child object
+    |
+    | [[Prototype]]
+    v
+parent object
+    |
+    | [[Prototype]]
+    v
+Object.prototype
+    |
+    | [[Prototype]]
+    v
+null
+```
+
+For example:
+
+```javascript
+console.log(child.toString());
+```
+
+JavaScript doesn't find `toString()` directly on `child` or `parent`, so it continues searching and finds it in `Object.prototype`.
+
+### 5. Prototype in Constructor Functions
+
+Before ES6 classes were introduced, constructor functions were commonly used to create objects with shared methods.
+
+```javascript
+function Person(name, age) {
+  this.name = name;
+  this.age = age;
+}
+
+// Adding a shared method to the prototype
+Person.prototype.greet = function () {
+  return `Hello, I am ${this.name}`;
+};
+
+const person1 = new Person("John", 25);
+const person2 = new Person("Alex", 30);
+
+console.log(person1.greet()); // Hello, I am John
+console.log(person2.greet()); // Hello, I am Alex
+
+console.log(person1.greet === person2.greet); // true
+```
+
+Here:
+- `Person` is a constructor function.
+- `Person.prototype` is the prototype object used for instances created with `new Person()`.
+- Both `person1` and `person2` inherit the `greet()` method.
+- The method is shared instead of being recreated for every instance.
+
+### 6. Uses and Advantages of Prototypes
+
+- **Code Reusability:** Multiple objects can share the same methods.
+- **Memory Efficiency:** Shared methods don't need to be recreated for every object.
+- **Inheritance:** Objects can inherit properties and methods from other objects.
+- **Dynamic Behavior:** Properties and methods can be added to prototype objects and become available to objects linked to them.
+
+## 20. Strict Mode
+
+**Strict Mode** is a feature introduced in ECMAScript 5 (ES5) that enables stricter parsing and error handling in JavaScript.
+
+It helps developers write cleaner, safer, and more reliable JavaScript code by eliminating certain silent errors and preventing the use of some unsafe JavaScript features.
+
+To enable Strict Mode, we use the `"use strict"` directive at the beginning of a JavaScript file or function.
+
+### 1. How to Enable Strict Mode?
+
+**A. Strict Mode for an Entire JavaScript File**
+
+```javascript
+"use strict";
+
+x = 10; // ReferenceError: x is not defined
+```
+
+Without Strict Mode, assigning a value to an undeclared variable in a classic non-strict script would create a global variable.
+
+**B. Strict Mode for a Specific Function**
+
+```javascript
+function calculate() {
+  "use strict";
+
+  x = 10; // ReferenceError
+}
+
+calculate();
+```
+
+Here, Strict Mode applies only inside the `calculate()` function.
+
+### 2. Features of Strict Mode
+
+**1. Prevents Accidental Global Variables**
+
+In Strict Mode, assigning a value to an undeclared variable throws a ReferenceError.
+
+```javascript
+"use strict";
+
+name = "John"; // ReferenceError
+```
+
+**2. Prevents Duplicate Parameter Names**
+
+Strict Mode doesn't allow duplicate parameter names in ordinary function declarations.
+
+```javascript
+"use strict";
+
+function sum(a, a) {
+  return a + a;
+}
+
+// SyntaxError
+```
+
+**3. Prevents Deleting Variables and Functions**
+
+Deleting a variable, function, or non-configurable property using the `delete` operator throws an error.
+
+```javascript
+"use strict";
+
+let age = 25;
+
+delete age; // SyntaxError
+```
+
+**4. `this` Does Not Refer to the Global Object in Regular Functions**
+
+In a regular function, `this` is `undefined` when called without an explicit receiver.
+
+```javascript
+"use strict";
+
+function show() {
+  console.log(this);
+}
+
+show(); // undefined
+```
+
+Without Strict Mode, a regular function call in a classic browser script generally binds `this` to the global object.
+
+**5. Prevents Writing to Read-Only Properties**
+
+```javascript
+"use strict";
+
+const user = {};
+
+Object.defineProperty(user, "name", {
+  value: "John",
+  writable: false
+});
+
+user.name = "Alex"; // TypeError
+```
+
+**6. Prevents Using Reserved or Restricted Identifiers**
+
+Some identifiers, such as `eval` and `arguments`, cannot be used as variable or function parameter names in Strict Mode.
+
+### 3. Advantages of Strict Mode
+
+- Helps identify coding mistakes.
+- Prevents accidental global variables.
+- Makes debugging easier by converting certain silent failures into errors.
+- Improves code reliability and maintainability.
+- Prevents the use of some deprecated or unsafe JavaScript features.
+
+### 4. Is Strict Mode Enabled by Default?
+
+- In traditional JavaScript scripts, Strict Mode is not enabled by default.
+- In JavaScript ES modules, Strict Mode is enabled automatically.
+- JavaScript class bodies also execute in Strict Mode automatically.
+
+For example:
+
+```javascript
+// ES Module
+export function test() {
+  console.log(this); // undefined when called as test()
+}
+```
+
+**Key Takeaway:** Strict Mode enables stricter JavaScript behavior by preventing certain unsafe operations, eliminating silent errors, and helping developers write more reliable code.
+
+## 21. Scope in JavaScript
+
+**Scope** refers to the area or region of a program where variables and functions are accessible.
+
+In JavaScript, scope determines the visibility and accessibility of variables, functions, and objects throughout the code.
+
+In simple words, scope defines where we can access a particular variable or function in our program.
+
+### 1. Types of Scope in JavaScript
+
+JavaScript has four commonly discussed types of scope:
+
+1. Global Scope
+2. Function Scope
+3. Block Scope
+4. Module Scope
+
+### A. Global Scope
+
+A variable or function declared outside all functions and blocks belongs to the global scope and can generally be accessed throughout its script.
+
+```javascript
+var name = "John";
+
+function greet() {
+  console.log(name);
+}
+
+greet(); // John
+console.log(name); // John
+```
+
+Here, `name` is declared globally, so it can be accessed inside and outside the function.
+
+### B. Function Scope
+
+Variables declared using `var`, `let`, and `const` inside a function are accessible only within that function and its nested scopes.
+
+```javascript
+function greet() {
+  var name = "John";
+  let age = 25;
+  const city = "Indore";
+
+  console.log(name, age, city);
+}
+
+greet();
+
+// console.log(name); // ReferenceError
+// console.log(age);  // ReferenceError
+// console.log(city); // ReferenceError
+```
+
+Here, all three variables are accessible only inside the function.
+
+### C. Block Scope
+
+A block is a section of code enclosed within curly braces `{}`.
+
+Variables declared using `let` and `const` inside a block are accessible only within that block.
+
+```javascript
+{
+  let name = "John";
+  const age = 25;
+  var city = "Indore";
+
+  console.log(name); // John
+  console.log(age);  // 25
+}
+
+console.log(city); // Indore
+
+// console.log(name); // ReferenceError
+// console.log(age);  // ReferenceError
+```
+
+Here:
+- `let` and `const` follow block scope.
+- `var` does not follow block scope, so `city` remains accessible outside the block (within its enclosing function or global scope).
+
+### D. Module Scope
+
+Variables and functions declared at the top level of an ES module are scoped to that module.
+
+They are not automatically available globally or in other modules.
+
+```javascript
+// user.js
+
+const username = "John";
+
+export function getUser() {
+  return username;
+}
+```
+
+```javascript
+// app.js
+
+import { getUser } from "./user.js";
+
+console.log(getUser()); // John
+
+// console.log(username); // ReferenceError
+```
+
+Here, `username` belongs to the scope of `user.js`. Other modules can access it only if it is explicitly exported and imported.
+
+### 2. Scope Chain
+
+**Scope Chain** is the mechanism JavaScript uses to find variables in the current scope and its outer lexical scopes.
+
+When JavaScript cannot find a variable in the current scope, it searches in the outer scope. This continues until the variable is found or the global scope is reached.
+
+```javascript
+const name = "Global";
+
+function outer() {
+  const age = 25;
+
+  function inner() {
+    const city = "Indore";
+
+    console.log(city); // Indore
+    console.log(age);  // 25
+    console.log(name); // Global
+  }
+
+  inner();
+}
+
+outer();
+```
+
+Here, the `inner()` function can access:
+- Its own variable `city`.
+- Its outer function's variable `age`.
+- The global variable `name`.
+
+### 3. Lexical Scope
+
+**Lexical Scope** means that the accessibility of variables is determined by where functions and blocks are written in the source code, not where they are called.
+
+```javascript
+const name = "John";
+
+function outer() {
+  const age = 25;
+
+  function inner() {
+    console.log(name);
+    console.log(age);
+  }
+
+  inner();
+}
+
+outer();
+```
+
+The `inner()` function can access variables from its outer lexical environment because it is defined inside `outer()`.
+
+### 4. Advantages of Scope
+
+- **Data Protection:** Prevents variables from being accessed unnecessarily outside their intended region.
+- **Avoids Naming Conflicts:** Different functions and blocks can use variables with the same name.
+- **Code Organization:** Helps organize code into smaller, manageable sections.
+- **Maintainability:** Makes applications easier to understand and maintain.
+
+**Key Takeaway:** Scope determines where variables and functions can be accessed. JavaScript uses lexical scoping, meaning the scope of a variable is determined by its position in the source code.
+
+
+## 22. Local Storage vs Session Storage
+
+Both Local Storage and Session Storage are browser storage mechanisms provided by the Web Storage API. They allow developers to store data in key-value pairs in the user's browser.
+
+The main difference between them is how long the data persists and how widely it is accessible.
+
+### 1. Local Storage
+
+**Local Storage** allows us to store data in the browser that persists even after the browser is closed or the system is restarted.
+
+The data remains available until it is explicitly removed by the user or application.
+
+**Example:**
+
+```javascript
+// Store data
+localStorage.setItem("username", "John");
+
+// Retrieve data
+const username = localStorage.getItem("username");
+
+console.log(username); // John
+
+// Remove specific item
+localStorage.removeItem("username");
+
+// Clear all local storage data for this origin
+localStorage.clear();
+```
+
+**Real-world use cases:**
+- Remembering user preferences such as theme (light/dark mode).
+- Saving language preferences.
+- Storing non-sensitive application settings.
+- Persisting shopping cart data between visits.
+
+### 2. Session Storage
+
+**Session Storage** allows us to store data for the duration of a particular browser tab's page session.
+
+The data generally remains available even after refreshing or navigating within that tab, but is cleared when that tab or window session ends.
+
+Each browser tab has its own separate session storage area.
+
+**Example:**
+
+```javascript
+// Store data
+sessionStorage.setItem("username", "John");
+
+// Retrieve data
+const username = sessionStorage.getItem("username");
+
+console.log(username); // John
+
+// Remove specific item
+sessionStorage.removeItem("username");
+
+// Clear all session storage data for this origin
+sessionStorage.clear();
+```
+
+**Real-world use cases:**
+- Temporarily storing form data.
+- Maintaining temporary filters and search states.
+- Storing multi-step form progress.
+- Maintaining temporary tab-specific application state.
+
+### 3. Difference Between Local Storage and Session Storage
+
+| Feature | Local Storage | Session Storage |
+|---|---|---|
+| Data lifetime | Until explicitly removed | Until the page session ends |
+| Browser restart | Data persists | Normally cleared when the session ends |
+| Tab sharing | Shared between same-origin tabs | Separate for each tab |
+| Storage capacity | Usually around 5–10 MB | Usually around 5–10 MB |
+| Data format | Strings | Strings |
+| API | `localStorage` | `sessionStorage` |
+| Expiration | No built-in expiration | Ends with the tab session |
+
+Storage limits vary by browser.
+
+### Important Points
+
+**A. Both store data as strings.**
+
+If we want to store an object or array, we need to use `JSON.stringify()` and `JSON.parse()`.
+
+```javascript
+const user = {
+  name: "John",
+  age: 25
+};
+
+// Store object
+localStorage.setItem("user", JSON.stringify(user));
+
+// Retrieve object
+const storedUser = JSON.parse(
+  localStorage.getItem("user")
+);
+
+console.log(storedUser.name); // John
+```
+
+**B. Both are synchronous.**
+
+Reading and writing data using Local Storage and Session Storage happens synchronously, so avoid storing large amounts of data or performing frequent operations that could block the main thread.
+
+**C. Both follow the same-origin policy.**
+
+Data stored by one origin cannot normally be accessed by another origin.
+
+**D. Neither is suitable for sensitive information.**
+
+Avoid storing passwords, authentication secrets, or sensitive personal information in browser storage because JavaScript running on the page can access it, including injected scripts in an XSS attack.
+
+## 23. Callback hell
 
 Callback hell is a pattern that consists of multiple nested callback functions.
 Callback hell, also known as the `“pyramid of doom”` is a term used to describe a situation in javascript programming where there are multiple nested callbacks within callbacks, leading to code that becomes hard to read, understand, and maintain.
