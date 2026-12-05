@@ -2638,18 +2638,758 @@ Data stored by one origin cannot normally be accessed by another origin.
 
 Avoid storing passwords, authentication secrets, or sensitive personal information in browser storage because JavaScript running on the page can access it, including injected scripts in an XSS attack.
 
-## 23. Callback hell
+## 23. Callback Hell in JavaScript
 
-Callback hell is a pattern that consists of multiple nested callback functions.
-Callback hell, also known as the `“pyramid of doom”` is a term used to describe a situation in javascript programming where there are multiple nested callbacks within callbacks, leading to code that becomes hard to read, understand, and maintain.
-It typically occurs when working with asynchronous operations that depend on each other or have complex dependencies.
-To address the issue of callback hell, various techniques have emerged in js such using Promises, async/await syntax, to handle asynchronous operations more elegantly.
+**Callback Hell** is a situation in JavaScript where multiple callback functions are nested inside one another, making the code difficult to read, understand, debug, and maintain.
 
-## 26. call(), apply() and bind() methods or ‘function borrowing’
+It is also known as the **Pyramid of Doom** because deeply nested callbacks create a pyramid-like structure in the code.
 
-Function borrowing is a technique in JavaScript that allows you to use a method from one object on another object, even if the latter object does not have its own implementation of that method. It is mostly done by setting the “this” keyword to the object on which the method is being used.
+Callback hell commonly occurs when multiple asynchronous operations depend on the results of previous operations.
 
-## 27. Cookies
+### 1. What Is a Callback?
+
+A callback is a function passed as an argument to another function, which is then invoked by that function.
+
+**Example:**
+
+```javascript
+function greet(name, callback) {
+    console.log("Hello " + name);
+
+    callback();
+}
+
+function sayGoodbye() {
+    console.log("Goodbye!");
+}
+
+greet("Sajal", sayGoodbye);
+```
+
+**Output:**
+
+```text
+Hello Sajal
+Goodbye!
+```
+
+Here, `sayGoodbye` is passed as a callback to the `greet` function.
+
+### 2. How Does Callback Hell Occur?
+
+Imagine an application that performs the following operations:
+
+1. Get user details from an API.
+2. Get the user's orders.
+3. Get the details of the first order.
+4. Process the payment.
+5. Send a confirmation email.
+
+Each operation depends on the result of the previous operation.
+
+When callbacks are used to handle these dependencies, they can become deeply nested.
+
+**Example:**
+
+```javascript
+getUser(userId, function (user) {
+
+    getOrders(user.id, function (orders) {
+
+        getOrderDetails(orders[0].id, function (orderDetails) {
+
+            processPayment(orderDetails, function (payment) {
+
+                sendEmail(payment, function (response) {
+
+                    console.log("Order completed successfully");
+
+                });
+
+            });
+
+        });
+
+    });
+
+});
+```
+
+**Why is this called Callback Hell?**
+
+- Multiple callbacks are nested inside one another.
+- The code becomes difficult to read.
+- Error handling becomes complicated.
+- Debugging becomes harder.
+- Maintaining and extending the code becomes difficult.
+
+This deeply nested structure is called the Pyramid of Doom.
+
+### 3. Problems with Callback Hell
+
+1. **Poor Readability:** Deeply nested callbacks make code difficult to understand.
+2. **Difficult Debugging:** Finding errors across multiple callback levels becomes complicated.
+3. **Complex Error Handling:** Every asynchronous operation may require its own error handling.
+4. **Difficult Maintenance:** Modifying one operation can make the nested structure harder to manage.
+5. **Inversion of Control:** We pass control of executing our callback to another function or API, which may introduce reliability concerns if that API behaves unexpectedly.
+
+### 4. How to Avoid Callback Hell?
+
+JavaScript provides several approaches to manage asynchronous operations more cleanly.
+
+#### A. Using Named Functions
+
+One simple approach is to move nested callback logic into separate named functions.
+
+**Example:**
+
+```javascript
+function handleEmail(response) {
+    console.log("Order completed successfully");
+}
+
+function handlePayment(orderDetails) {
+    processPayment(orderDetails, handleEmail);
+}
+
+function handleOrderDetails(orders) {
+    getOrderDetails(orders[0].id, handlePayment);
+}
+
+function handleUser(user) {
+    getOrders(user.id, handleOrderDetails);
+}
+
+getUser(userId, handleUser);
+```
+
+**Advantages:**
+
+- Reduces nesting.
+- Improves readability.
+- Makes individual functions easier to test and maintain.
+
+However, callbacks are still being used, so this does not eliminate every callback-related problem.
+
+#### B. Using Promises
+
+A Promise is an object representing the eventual completion or failure of an asynchronous operation.
+
+Promises help avoid deeply nested callbacks by using `.then()` to chain asynchronous operations.
+
+**Example:**
+
+```javascript
+getUser(userId)
+    .then(user => getOrders(user.id))
+    .then(orders => getOrderDetails(orders[0].id))
+    .then(orderDetails => processPayment(orderDetails))
+    .then(payment => sendEmail(payment))
+    .then(() => {
+        console.log("Order completed successfully");
+    })
+    .catch(error => {
+        console.log("Error:", error);
+    });
+```
+
+**Advantages:**
+
+- Reduces callback nesting.
+- Provides a cleaner asynchronous flow.
+- Centralizes error handling using `.catch()`.
+- Supports Promise chaining.
+
+**How does Promise chaining work?**
+
+- `.then()` handles a fulfilled Promise and can return another Promise.
+- The next `.then()` waits for that Promise to settle.
+- `.catch()` handles rejection from the chain when it is not handled earlier.
+
+#### C. Using Async/Await
+
+Async/Await is a modern JavaScript syntax built on top of Promises.
+
+It allows us to write asynchronous code in a style that looks similar to synchronous code.
+
+**Example:**
+
+```javascript
+async function completeOrder(userId) {
+    try {
+        const user = await getUser(userId);
+
+        const orders = await getOrders(user.id);
+
+        const orderDetails = await getOrderDetails(orders[0].id);
+
+        const payment = await processPayment(orderDetails);
+
+        await sendEmail(payment);
+
+        console.log("Order completed successfully");
+
+    } catch (error) {
+        console.log("Error:", error);
+    }
+}
+
+completeOrder(userId);
+```
+
+**Advantages:**
+
+- Improves readability.
+- Avoids deeply nested callback structures.
+- Makes sequential asynchronous operations easier to understand.
+- Allows error handling using `try...catch`.
+- Makes debugging easier in many situations.
+
+### 5. Callback vs Promise vs Async/Await
+
+| Feature | Callback | Promise | Async/Await |
+|---|---|---|---|
+| Basic concept | Function passed to another function | Object representing an eventual result | Syntax built on Promises |
+| Readability | Can become difficult with nesting | Better with chaining | Generally easier to read |
+| Error handling | Often handled through callback conventions | `.catch()` | `try...catch` |
+| Nesting | Can become deeply nested | Uses chaining | Uses sequential-looking code |
+| Chaining | Requires manual nesting or composition | Supported | Supported through `await` |
+| Execution | Depends on the function invoking it | Uses Promise settlement | Awaits Promise settlement |
+
+### 6. Important: Does Async/Await Make Code Synchronous?
+
+No.
+
+Although async/await makes asynchronous code look synchronous, it does not make the underlying asynchronous operations synchronous.
+
+**Example:**
+
+```javascript
+async function getData() {
+    console.log("Start");
+
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    console.log("Data received");
+}
+
+console.log("Before");
+
+getData();
+
+console.log("After");
+```
+
+**Output:**
+
+```text
+Before
+Start
+After
+Data received
+```
+
+**Explanation:**
+
+1. `getData()` starts executing.
+2. It prints `Start`.
+3. Execution pauses inside `getData()` at `await`.
+4. The main execution continues and prints `After`.
+5. After approximately two seconds, the Promise resolves.
+6. The remaining code inside `getData()` executes and prints `Data received`.
+
+**Important:** `await` pauses the execution of its surrounding async function, not the entire JavaScript thread.
+
+### 7. Sequential vs Parallel Execution Using Async/Await
+
+Another important point: using multiple `await` statements one after another executes independent operations sequentially.
+
+**Sequential Execution:**
+
+```javascript
+async function fetchData() {
+    const users = await fetchUsers();
+
+    const products = await fetchProducts();
+
+    console.log(users, products);
+}
+```
+
+Here, `fetchProducts()` starts only after `fetchUsers()` resolves.
+
+**Parallel Execution:**
+
+```javascript
+async function fetchData() {
+    const [users, products] = await Promise.all([
+        fetchUsers(),
+        fetchProducts()
+    ]);
+
+    console.log(users, products);
+}
+```
+
+Here, both operations are started without waiting for one another, and `Promise.all()` waits for both to fulfill.
+
+Use parallel execution when operations are independent of each other.
+
+### 8. Common Interview Follow-up Questions
+
+**Q1. How can we avoid callback hell?**
+
+We can use named functions to reduce nesting, Promises for chaining asynchronous operations, and async/await for cleaner asynchronous code.
+
+**Q2. Are callbacks always asynchronous?**
+
+No. Callbacks can be synchronous or asynchronous depending on how and when the function invokes them.
+
+**Example of a synchronous callback:**
+
+```javascript
+[1, 2, 3].forEach(function (number) {
+    console.log(number);
+});
+```
+
+**Example of an asynchronous callback:**
+
+```javascript
+setTimeout(function () {
+    console.log("Executed later");
+}, 1000);
+```
+
+**Q3. Is async/await an alternative to Promises?**
+
+Async/await is built on top of Promises. It provides a cleaner syntax for working with Promise-based asynchronous operations.
+
+**Q4. Can we use try...catch with Promises?**
+
+Yes, when using `await` inside an async function.
+
+```javascript
+async function getData() {
+    try {
+        const response = await fetch("/api/users");
+
+        const data = await response.json();
+
+        console.log(data);
+    } catch (error) {
+        console.log(error);
+    }
+}
+```
+
+**Q5. Does using Promises completely eliminate callbacks?**
+
+No. Promises themselves use callback functions internally through methods such as `.then()`, `.catch()`, and `.finally()`. They help organize asynchronous code and avoid deeply nested callback structures.
+
+### 9. Quick Revision
+
+- Callback is a function passed as an argument to another function.
+- Callback hell occurs when multiple callbacks are deeply nested.
+- Callback hell is also called the Pyramid of Doom.
+- It commonly occurs in dependent asynchronous operations.
+- Named functions can reduce callback nesting.
+- Promises help manage asynchronous operations through chaining.
+- Async/await provides cleaner syntax for working with Promises.
+- `try...catch` can be used for error handling with async/await.
+- Async/await does not make asynchronous operations synchronous.
+- `Promise.all()` can run independent Promise-based operations concurrently.
+
+## 24. call(), apply() and bind() Methods in JavaScript (Function Borrowing)
+
+In JavaScript, `call()`, `apply()`, and `bind()` are methods available on functions that allow us to explicitly control the value of `this` when executing a function.
+
+These methods are commonly used for **Function Borrowing**, where one object borrows and uses a method belonging to another object.
+
+### 1. What Is Function Borrowing?
+
+Function Borrowing is a technique in JavaScript where an object uses a method belonging to another object without creating a duplicate method.
+
+We can achieve this using `call()`, `apply()`, and `bind()`.
+
+**Example:**
+
+```javascript
+const user1 = {
+    name: "Sajal",
+    age: 24,
+
+    greet: function () {
+        console.log(`Hello, my name is ${this.name}`);
+    }
+};
+
+const user2 = {
+    name: "Rahul",
+    age: 26
+};
+
+user1.greet();
+user1.greet.call(user2);
+```
+
+**Output:**
+
+```text
+Hello, my name is Sajal
+Hello, my name is Rahul
+```
+
+**Explanation:**
+
+1. `greet()` is a method belonging to `user1`.
+2. We call `greet()` normally, so `this` refers to `user1`.
+3. Using `call(user2)`, we borrow the `greet()` method and execute it with `user2` as `this`.
+4. Therefore, the same method accesses `user2.name`.
+
+### 2. What Is the call() Method?
+
+The `call()` method invokes a function immediately and allows us to explicitly set the value of `this`.
+
+Additional arguments are passed individually.
+
+**Syntax:**
+
+```javascript
+functionName.call(thisArg, arg1, arg2, ...);
+```
+
+**Example:**
+
+```javascript
+function introduce(city, country) {
+    console.log(
+        `My name is ${this.name}, I live in ${city}, ${country}`
+    );
+}
+
+const user = {
+    name: "Sajal"
+};
+
+introduce.call(user, "Indore", "India");
+```
+
+**Output:**
+
+```text
+My name is Sajal, I live in Indore, India
+```
+
+**Explanation:**
+
+- `user` is passed as the first argument, so `this` refers to `user`.
+- `"Indore"` and `"India"` are passed as individual arguments.
+- The function executes immediately.
+
+### 3. What Is the apply() Method?
+
+The `apply()` method works similarly to `call()`.
+
+It invokes a function immediately and allows us to explicitly set the value of `this`.
+
+The main difference is that additional arguments are passed as an array or array-like object.
+
+**Syntax:**
+
+```javascript
+functionName.apply(thisArg, [arg1, arg2, ...]);
+```
+
+**Example:**
+
+```javascript
+function introduce(city, country) {
+    console.log(
+        `My name is ${this.name}, I live in ${city}, ${country}`
+    );
+}
+
+const user = {
+    name: "Sajal"
+};
+
+introduce.apply(user, ["Indore", "India"]);
+```
+
+**Output:**
+
+```text
+My name is Sajal, I live in Indore, India
+```
+
+**Explanation:**
+
+- `user` is passed as the first argument, so `this` refers to `user`.
+- The remaining arguments are passed together as an array.
+- The function executes immediately.
+
+### 4. What Is the bind() Method?
+
+The `bind()` method creates and returns a new function with a permanently bound `this` value.
+
+Unlike `call()` and `apply()`, it does not execute the function immediately.
+
+We need to invoke the returned function separately.
+
+**Syntax:**
+
+```javascript
+const newFunction = functionName.bind(thisArg, arg1, arg2, ...);
+```
+
+**Example:**
+
+```javascript
+const user = {
+    name: "Sajal"
+};
+
+function introduce(city, country) {
+    console.log(
+        `My name is ${this.name}, I live in ${city}, ${country}`
+    );
+}
+
+const newFunction = introduce.bind(user, "Indore");
+
+newFunction("India");
+```
+
+**Output:**
+
+```text
+My name is Sajal, I live in Indore, India
+```
+
+**Explanation:**
+
+1. `bind()` creates a new function.
+2. It binds `this` to the `user` object.
+3. `"Indore"` is provided as the first argument in advance.
+4. The returned function is stored in `newFunction`.
+5. When `newFunction("India")` is called, the original function executes.
+
+### 5. Difference Between call(), apply() and bind()
+
+| Feature | call() | apply() | bind() |
+|---|---|---|---|
+| Purpose | Sets `this` and invokes function | Sets `this` and invokes function | Creates a new function with bound `this` |
+| Execution | Immediately | Immediately | Later, when returned function is invoked |
+| Arguments | Individually | Array or array-like object | Individually, optionally partially applied |
+| Returns | Function's return value | Function's return value | A new bound function |
+| Common use | Function borrowing | Function borrowing | Preserving `this` for later execution |
+
+### 6. Real-World Example: Function Borrowing
+
+Suppose we have two objects with similar functionality, but only one object contains the method.
+
+Instead of duplicating the method, we can borrow it.
+
+```javascript
+const employee1 = {
+    name: "Sajal",
+    salary: 50000,
+
+    getDetails: function (department, company) {
+        console.log(
+            `${this.name} works in ${department} department at ${company}`
+        );
+    }
+};
+
+const employee2 = {
+    name: "Rahul",
+    salary: 60000
+};
+
+employee1.getDetails.call(employee2, "Development", "Google");
+```
+
+**Output:**
+
+```text
+Rahul works in Development department at Google
+```
+
+Here, `employee2` borrows the `getDetails()` method from `employee1`.
+
+### 7. Practical Use Case of bind()
+
+One of the common use cases of `bind()` is preserving the value of `this` when passing a function as a callback.
+
+**Example:**
+
+```javascript
+const user = {
+    name: "Sajal",
+
+    greet: function () {
+        console.log(`Hello ${this.name}`);
+    }
+};
+
+setTimeout(user.greet, 1000);
+```
+
+**Output:**
+
+```text
+Hello undefined
+```
+
+Why?
+
+When `user.greet` is passed directly to `setTimeout()`, it is invoked as a callback without `user` as its receiver. In a typical Node.js or browser timer callback, `this` will not refer to `user`.
+
+**Solution using bind():**
+
+```javascript
+const user = {
+    name: "Sajal",
+
+    greet: function () {
+        console.log(`Hello ${this.name}`);
+    }
+};
+
+setTimeout(user.greet.bind(user), 1000);
+```
+
+**Output after approximately one second:**
+
+```text
+Hello Sajal
+```
+
+**Explanation:**
+
+- `bind(user)` creates a new function.
+- The new function permanently retains `user` as its `this` value.
+- When `setTimeout()` invokes it, `this` still refers to `user`.
+
+### 8. Can We Use call(), apply() and bind() With Arrow Functions?
+
+This is a very important interview question.
+
+**No.** These methods cannot change the `this` value of an arrow function because arrow functions do not have their own `this`.
+
+They inherit `this` lexically from their surrounding scope.
+
+**Example:**
+
+```javascript
+const user = {
+    name: "Sajal"
+};
+
+const greet = () => {
+    console.log(this.name);
+};
+
+greet.call(user);
+greet.apply(user);
+
+const newGreet = greet.bind(user);
+newGreet();
+```
+
+These methods do not make `this` refer to `user`. The arrow function continues to use its lexical `this`.
+
+**Important:** Arrow functions can still be called using `call()`, `apply()`, and `bind()`, but these methods cannot override their lexical `this` value.
+
+### 9. Important: Partial Function Application Using bind()
+
+The `bind()` method can also be used for partial function application.
+
+Partial application means fixing some arguments in advance and passing the remaining arguments later.
+
+**Example:**
+
+```javascript
+function multiply(a, b) {
+    return a * b;
+}
+
+const double = multiply.bind(null, 2);
+
+console.log(double(5));
+console.log(double(10));
+```
+
+**Output:**
+
+```text
+10
+20
+```
+
+**Explanation:**
+
+- `bind(null, 2)` creates a new function.
+- The first argument `2` is already provided.
+- The remaining argument is supplied when calling `double()`.
+
+### 10. Common Interview Follow-up Questions
+
+**Q1. What is the difference between call(), apply(), and bind()?**
+
+All three methods allow us to control `this`.
+
+- `call()` invokes the function immediately and accepts arguments individually.
+- `apply()` invokes the function immediately and accepts arguments as an array or array-like object.
+- `bind()` returns a new function with a bound `this` value and does not execute it immediately.
+
+**Q2. What is function borrowing?**
+
+Function borrowing is a technique where one object uses a method belonging to another object without duplicating the method.
+
+**Q3. Does bind() execute the function immediately?**
+
+No. It returns a new function that can be executed later.
+
+**Q4. Can we change the this value of an arrow function using call(), apply(), or bind()?**
+
+No. Arrow functions inherit `this` from their surrounding lexical scope, so these methods cannot override it.
+
+**Q5. Can we use bind() multiple times on the same function?**
+
+The first binding of `this` is preserved. Calling `bind()` again on an already bound function cannot change its bound `this` value.
+
+**Q6. What happens if we pass null or undefined as thisArg?**
+
+For a non-strict regular function, `null` or `undefined` is substituted with the global `this` value. For a strict-mode regular function, `this` remains `null` or `undefined`, respectively.
+
+**Q7. What is partial function application?**
+
+It is a technique where some arguments of a function are fixed in advance, and the remaining arguments are provided later. `bind()` supports this behavior.
+
+**Q8. Does bind() create a copy of the original function?**
+
+It creates a new bound function that wraps the original function with a bound `this` value and optionally pre-specified arguments. It does not duplicate the original function's implementation.
+
+### 11. Quick Revision
+
+- `call()`, `apply()`, and `bind()` are methods available on functions.
+- All three can explicitly control `this` for regular functions.
+- `call()` executes immediately and accepts individual arguments.
+- `apply()` executes immediately and accepts arguments as an array or array-like object.
+- `bind()` returns a new function and executes it when called later.
+- Function borrowing allows one object to use another object's method.
+- `bind()` is useful for preserving `this` in callbacks.
+- These methods cannot override the lexical `this` of arrow functions.
+- `bind()` also supports partial function application.
+
+**One-Line Interview Answer:**
+
+The `call()`, `apply()`, and `bind()` methods are used to explicitly control the `this` value of a function. `call()` and `apply()` invoke the function immediately with different argument-passing styles, whereas `bind()` returns a new function with a bound `this` value for later execution.
+
+## 25. Cookies
 
 Cookies are small data packets that the server sends to the client, the client stores the cookie inside the browser and sends it to the server on each future request.
 

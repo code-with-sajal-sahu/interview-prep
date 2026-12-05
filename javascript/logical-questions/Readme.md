@@ -252,3 +252,89 @@ for (var i = 1; i <= 3; i++) {
 **Explanation**
 
 The IIFE creates a separate function scope for each iteration. Each callback closes over its own `j` parameter.
+
+# Question 11
+
+```javascript
+const user = {
+    name: "Sajal"
+};
+
+function greet(city) {
+    console.log(`${this.name} lives in ${city}`);
+}
+
+const newGreet = greet.bind(user, "Indore");
+
+newGreet.call({ name: "Rahul" }, "Bhopal");
+```
+
+**Output**
+
+```text
+Sajal lives in Indore
+```
+
+**Explanation**
+
+`bind()` permanently binds `this` to `user` and fixes the first argument as `"Indore"`. A later `call()` cannot override either.
+
+# Question 12
+
+```javascript
+function multiply(a, b) {
+    return a * b;
+}
+
+const double = multiply.bind(null, 2);
+
+console.log(double(5));
+console.log(double(10));
+```
+
+**Output**
+
+```text
+10
+20
+```
+
+**Explanation**
+
+- bind(null, 2) creates a new function.
+
+- The first argument 2 is already provided.
+
+- The remaining argument is supplied when calling double().
+
+# Question 13
+
+```javascript
+const user = {
+    name: "Sajal"
+};
+
+function introduce(city, country) {
+    console.log(
+        `My name is ${this.name}, I live in ${city}, ${country}`
+    );
+}
+
+const newFunction = introduce.bind(user, "Indore");
+
+newFunction("India");
+```
+
+**Output**
+
+```text
+My name is Sajal, I live in Indore, India
+```
+
+**Explanation**
+
+1. `bind()` creates a new function.
+2. It binds `this` to the `user` object.
+3. `"Indore"` is provided as the first argument in advance.
+4. The returned function is stored in `newFunction`.
+5. When `newFunction("India")` is called, the original function executes.
