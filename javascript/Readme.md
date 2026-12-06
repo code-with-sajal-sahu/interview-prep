@@ -3389,11 +3389,428 @@ It creates a new bound function that wraps the original function with a bound `t
 
 The `call()`, `apply()`, and `bind()` methods are used to explicitly control the `this` value of a function. `call()` and `apply()` invoke the function immediately with different argument-passing styles, whereas `bind()` returns a new function with a bound `this` value for later execution.
 
-## 25. Cookies
+## 25. Cookies in JavaScript
 
-Cookies are small data packets that the server sends to the client, the client stores the cookie inside the browser and sends it to the server on each future request.
+A **Cookie** is a small piece of data stored by the browser on behalf of a website. A server can send cookies to the browser using the `Set-Cookie` response header, and the browser can automatically include applicable cookies in subsequent HTTP requests using the `Cookie` request header.
 
-## 28. let, var and const
+Cookies are commonly used for:
+
+- User authentication
+- Session management
+- Remembering user preferences
+- Tracking and analytics
+- Maintaining user-specific information
+
+### 1. How Do Cookies Work?
+
+Let's understand the cookie flow using a login example.
+
+Suppose a user logs into an application.
+
+**Step 1: User Login**
+
+The user enters their email and password and sends a login request to the server.
+
+```javascript
+POST /api/login
+```
+
+**Step 2: Server Validates Credentials**
+
+The server validates the user's credentials.
+
+If the credentials are correct, the server creates a session or authentication token.
+
+**Step 3: Server Sends a Cookie**
+
+The server sends the cookie using the `Set-Cookie` response header.
+
+```http
+Set-Cookie: token=abc123; HttpOnly; Secure; SameSite=Lax
+```
+
+**Step 4: Browser Stores the Cookie**
+
+The browser stores the cookie according to its attributes, such as its domain, path, and expiration.
+
+**Step 5: Browser Sends the Cookie Automatically**
+
+When the browser makes another applicable request to the server, it automatically includes the cookie.
+
+```http
+Cookie: token=abc123
+```
+
+**Step 6: Server Validates the Cookie**
+
+The server reads and validates the session identifier or token to identify and authenticate the user.
+
+### 2. Types of Cookies
+
+Cookies can be classified based on their lifetime and purpose.
+
+#### A. Session Cookies
+
+Session cookies are temporary cookies that generally expire when the browser session ends.
+
+**Example:**
+
+```http
+Set-Cookie: sessionId=abc123; HttpOnly
+```
+
+**Use cases:**
+- Temporary login sessions
+- Maintaining user authentication during a browsing session
+- Temporary user-specific information
+
+**Note:** Browser session restoration can sometimes restore session cookies, so closing the browser does not guarantee immediate deletion.
+
+#### B. Persistent Cookies
+
+Persistent cookies remain stored until their specified expiration time or until they are deleted.
+
+They use the `Expires` or `Max-Age` attributes.
+
+**Example:**
+
+```http
+Set-Cookie: theme=dark; Max-Age=604800
+```
+
+Here, the cookie remains valid for 7 days (604800 seconds), subject to browser policies.
+
+**Use cases:**
+- Remembering user preferences
+- Remember-me functionality
+- Language preferences
+
+#### C. Secure Cookies
+
+A cookie with the `Secure` attribute is sent only over secure HTTPS connections, subject to browser security rules.
+
+**Example:**
+
+```http
+Set-Cookie: token=abc123; Secure
+```
+
+**Purpose:**
+
+Helps prevent cookies from being transmitted over unencrypted HTTP connections.
+
+#### D. HttpOnly Cookies
+
+An HttpOnly cookie cannot be accessed through JavaScript using APIs such as `document.cookie`.
+
+**Example:**
+
+```http
+Set-Cookie: token=abc123; HttpOnly
+```
+
+**Purpose:**
+
+Helps protect sensitive cookies from being read by JavaScript injected through an XSS vulnerability.
+
+**Important:** HttpOnly does not prevent XSS itself. Malicious scripts may still perform actions using the user's authenticated session.
+
+#### E. SameSite Cookies
+
+The `SameSite` attribute controls when browsers include cookies in cross-site requests.
+
+It helps protect against Cross-Site Request Forgery (CSRF).
+
+There are three commonly used values:
+
+**1. SameSite=Strict**
+
+The browser generally sends the cookie only in same-site contexts.
+
+```http
+Set-Cookie: token=abc123; SameSite=Strict
+```
+
+**2. SameSite=Lax**
+
+The browser sends the cookie in same-site requests and allows it in certain cross-site top-level navigations, generally using safe methods such as GET.
+
+```http
+Set-Cookie: token=abc123; SameSite=Lax
+```
+
+**3. SameSite=None**
+
+Allows the cookie to be sent in cross-site contexts, subject to other browser restrictions. It must also have the `Secure` attribute.
+
+```http
+Set-Cookie: token=abc123; SameSite=None; Secure
+```
+
+**Common use case:** Cross-site frontend and backend authentication setups may require `SameSite=None; Secure`, depending on their domain and deployment configuration.
+
+### 3. Important Cookie Attributes
+
+| Attribute | Purpose |
+|---|---|
+| `Expires` | Specifies the cookie's expiration date |
+| `Max-Age` | Specifies how long the cookie remains valid in seconds |
+| `Domain` | Controls which domains can receive the cookie |
+| `Path` | Controls which URL paths receive the cookie |
+| `Secure` | Sends the cookie only over HTTPS |
+| `HttpOnly` | Prevents JavaScript from accessing the cookie |
+| `SameSite` | Controls cross-site cookie sending behavior |
+
+**Example:**
+
+```http
+Set-Cookie: refreshToken=xyz123; HttpOnly; Secure; SameSite=Lax; Max-Age=604800; Path=/
+```
+
+This cookie:
+- Is inaccessible through JavaScript.
+- Is sent only over HTTPS.
+- Uses the Lax SameSite policy.
+- Expires after 7 days.
+- Applies to all paths on the relevant domain.
+
+### 4. How to Create Cookies in JavaScript?
+
+We can create cookies in the browser using `document.cookie`.
+
+**Example:**
+
+```javascript
+document.cookie = "username=Sajal; Max-Age=3600; Path=/";
+```
+
+This creates a cookie named `username` with a value of `Sajal`, valid for one hour.
+
+**Reading Cookies:**
+
+```javascript
+console.log(document.cookie);
+```
+
+**Deleting Cookies:**
+
+```javascript
+document.cookie = "username=; Max-Age=0; Path=/";
+```
+
+**Important:**
+
+- JavaScript cannot create an HttpOnly cookie.
+- `document.cookie` only exposes cookies accessible to JavaScript for the current document.
+- Cookie deletion must use matching cookie scope attributes, especially `Path` and `Domain`, where applicable.
+
+### 5. How to Work With Cookies in Node.js and Express.js?
+
+In MERN applications, cookies are commonly created and managed on the backend using Express.js.
+
+We can use the `cookie-parser` middleware to read cookies from incoming requests.
+
+**Installation:**
+
+```bash
+npm install cookie-parser
+```
+
+**Setup:**
+
+```javascript
+const express = require("express");
+const cookieParser = require("cookie-parser");
+
+const app = express();
+
+app.use(cookieParser());
+```
+
+**Setting a Cookie:**
+
+```javascript
+app.get("/login", (req, res) => {
+    res.cookie("token", "abc123", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 7 * 24 * 60 * 60 * 1000
+    });
+
+    res.send("Cookie created successfully");
+});
+```
+
+**Reading a Cookie:**
+
+```javascript
+app.get("/profile", (req, res) => {
+    const token = req.cookies.token;
+
+    console.log(token);
+
+    res.send("Profile API");
+});
+```
+
+**Deleting a Cookie:**
+
+```javascript
+app.get("/logout", (req, res) => {
+    res.clearCookie("token", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/"
+    });
+
+    res.send("Logged out successfully");
+});
+```
+
+**Important:** Cookie deletion must match the original cookie's relevant scope settings. Do not set a new expiration date on `clearCookie()`.
+
+### 6. Cookies vs LocalStorage vs SessionStorage
+
+These are three common browser storage mechanisms.
+
+| Feature | Cookies | LocalStorage | SessionStorage |
+|---|---|---|---|
+| Storage location | Browser | Browser | Browser tab's storage area |
+| Data sent automatically with HTTP requests | Yes, when applicable | No | No |
+| Expiration | Configurable | Until manually cleared or removed by browser | Generally when the page session ends |
+| Storage capacity | Small, usually around 4 KB per cookie | Usually several MB | Usually several MB |
+| JavaScript access | Depends on HttpOnly | Yes | Yes |
+| HttpOnly support | Yes | No | No |
+| Common use | Sessions and authentication | User preferences and client-side data | Temporary tab-specific data |
+
+**When should we use them?**
+
+- **Cookies:** Authentication sessions, refresh tokens, and server-managed session identifiers.
+- **LocalStorage:** Non-sensitive preferences and persistent client-side data.
+- **SessionStorage:** Temporary data that should remain within a particular tab session.
+
+**Security Note:** Avoid storing sensitive authentication credentials or tokens in LocalStorage or SessionStorage when a more secure server-managed cookie approach is appropriate. These storage mechanisms are accessible to JavaScript and therefore exposed to token theft through XSS.
+
+### 7. Cookies in JWT Authentication
+
+Cookies are commonly used to store JWTs in authentication systems.
+
+A typical approach is:
+
+- Store a short-lived access token in memory or use a secure cookie, depending on the architecture.
+- Store a refresh token in an HttpOnly, Secure cookie.
+- Send the refresh token to a refresh endpoint when a new access token is required.
+- Validate tokens on the backend.
+- Clear the refresh cookie during logout.
+
+**Example: Setting a Refresh Token Cookie**
+
+```javascript
+res.cookie("refreshToken", refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: "/"
+});
+```
+
+**Why use HttpOnly for refresh tokens?**
+
+Because JavaScript cannot directly read an HttpOnly cookie, which reduces the risk of token theft through injected scripts.
+
+**Important Security Considerations:**
+
+1. Use HTTPS in production.
+2. Set `HttpOnly` for sensitive authentication cookies.
+3. Use the appropriate `SameSite` policy.
+4. Protect cookie-authenticated state-changing endpoints against CSRF.
+5. Use short token lifetimes and appropriate refresh-token rotation and revocation strategies.
+6. Avoid storing passwords directly in cookies.
+
+**Important:** `HttpOnly` does not prevent CSRF. Cookies are automatically attached to eligible requests, which is why CSRF protection is important.
+
+### 8. What Is CSRF?
+
+CSRF stands for **Cross-Site Request Forgery**.
+
+It is an attack in which an attacker tricks an authenticated user's browser into sending an unwanted request to a website where the user is already logged in.
+
+**Example scenario:**
+
+1. A user logs into a banking website.
+2. The browser stores an authentication cookie.
+3. The user visits a malicious website.
+4. That website attempts to trigger a request to the banking website.
+5. If the browser includes the authentication cookie and the server does not properly protect the endpoint, an unwanted action may occur.
+
+**How to prevent CSRF?**
+
+- Use appropriate `SameSite` cookie settings.
+- Implement CSRF tokens where needed.
+- Validate request origins where appropriate.
+- Protect state-changing operations.
+- Avoid using GET requests for operations that modify data.
+
+### 9. Common Interview Follow-up Questions
+
+**Q1. What are cookies in JavaScript?**
+
+Cookies are small pieces of data stored by the browser for a website. Servers can create them using the `Set-Cookie` response header, and browsers automatically send applicable cookies with subsequent requests.
+
+**Q2. What is the difference between session cookies and persistent cookies?**
+
+- Session cookies generally expire when the browser session ends.
+- Persistent cookies remain stored until their expiration time or deletion.
+
+**Q3. What is an HttpOnly cookie?**
+
+An HttpOnly cookie cannot be accessed through JavaScript. It helps reduce the risk of sensitive cookie theft through XSS.
+
+**Q4. What is a Secure cookie?**
+
+A Secure cookie is sent only over HTTPS connections.
+
+**Q5. What is SameSite?**
+
+SameSite is a cookie attribute that controls whether cookies are included in cross-site requests. Its values are Strict, Lax, and None.
+
+**Q6. Can JavaScript access HttpOnly cookies?**
+
+No. HttpOnly cookies cannot be accessed through `document.cookie` or other normal JavaScript cookie APIs.
+
+**Q7. What is the difference between cookies and LocalStorage?**
+
+Cookies can be automatically sent with applicable HTTP requests, whereas LocalStorage data remains on the client and is not automatically attached to HTTP requests.
+
+**Q8. What is CSRF?**
+
+CSRF is an attack that tricks an authenticated user's browser into sending an unwanted request to a website using the user's existing authentication credentials.
+
+**Q9. Can cookies store JWT tokens?**
+
+Yes. JWTs can be stored in cookies, including HttpOnly cookies. The backend can read and validate them from incoming requests.
+
+**Q10. What happens when a cookie expires?**
+
+The browser treats the cookie as expired and removes it from its active cookie storage. It will no longer be included in applicable requests.
+
+### 10. Quick Revision
+
+- Cookies are small pieces of browser-stored data.
+- Servers create cookies using the `Set-Cookie` response header.
+- Browsers send applicable cookies using the `Cookie` request header.
+- Session cookies generally expire when the browser session ends.
+- Persistent cookies have an expiration time.
+- `HttpOnly` prevents JavaScript access.
+- `Secure` restricts transmission to HTTPS.
+- `SameSite` controls cross-site cookie behavior.
+- Cookies are commonly used for authentication and session management.
+- CSRF protection is important when using cookie-based authentication.
+
+## 26. let, var and const
 
 In JavaScript, `var`, `let`, and `const` are used to declare variables, but they differ in scope, hoisting behavior, and whether they can be redeclared or reassigned.
 
@@ -3413,12 +3830,215 @@ In modern JavaScript, I prefer `const` by default and use `let` when a variable 
 | Temporal Dead Zone             | No              | Yes          | Yes          |
 | Must initialize at declaration | No              | No           | Yes          |
 
-## 29. Data Types
+## 27. Data Types in JavaScript
 
-- `Primitive:` Number, String, Boolean, Null, undefined and symbol
-- `Non-primitive:` Object
+### What are Data Types?
 
-## 30. Event Loop
+Data types define the kind of value a variable can store and the operations that can be performed on that value.
+
+JavaScript is a dynamically typed language, which means we don't need to explicitly specify a variable's data type. Its type is determined at runtime based on the assigned value.
+
+JavaScript data types are broadly divided into two categories:
+
+1. Primitive Data Types
+2. Non-Primitive (Reference) Data Types
+
+### 1. Primitive Data Types
+
+Primitive data types represent single, immutable values.
+
+JavaScript has **7 primitive data types**:
+
+| Data Type | Description | Example |
+|---|---|---|
+| Number | Represents integers and floating-point numbers | `let age = 27;` |
+| String | Represents textual data | `let name = "Sajal";` |
+| Boolean | Represents `true` or `false` | `let isActive = true;` |
+| Undefined | A variable declared but not assigned a value | `let user;` |
+| Null | Represents the intentional absence of a value | `let data = null;` |
+| BigInt | Represents integers larger than the Number safe integer limit | `let num = 12345678901234567890n;` |
+| Symbol | Represents a unique identifier | `let id = Symbol("id");` |
+
+**Example:**
+
+```javascript
+let age = 27;
+let name = "Sajal";
+let isDeveloper = true;
+let salary;
+let user = null;
+let bigNumber = 12345678901234567890n;
+let id = Symbol("id");
+
+console.log(typeof age);         // number
+console.log(typeof name);        // string
+console.log(typeof isDeveloper); // boolean
+console.log(typeof salary);      // undefined
+console.log(typeof user);        // object
+console.log(typeof bigNumber);   // bigint
+console.log(typeof id);          // symbol
+```
+
+**Important points:**
+
+- Primitive values are immutable.
+- Primitive values are copied by value when assigned to another variable.
+- `typeof null` returns `"object"`. This is a historical JavaScript behavior and is not an indication that null is an object.
+- `typeof` returns `"undefined"` for an undefined value.
+
+### 2. Non-Primitive (Reference) Data Types
+
+Non-primitive data types represent objects that can contain collections of properties and values.
+
+In JavaScript, objects are the fundamental non-primitive data type.
+
+Common examples include:
+
+| Type | Description | Example |
+|---|---|---|
+| Object | Stores data in key-value pairs | `{ name: "Sajal" }` |
+| Array | Stores an ordered collection of values | `[10, 20, 30]` |
+| Function | Represents reusable executable code | `function greet() {}` |
+| Date | Represents dates and times | `new Date()` |
+| Map | Stores key-value pairs | `new Map()` |
+| Set | Stores unique values | `new Set()` |
+| RegExp | Represents regular expressions | `/hello/i` |
+
+**Example:**
+
+```javascript
+let user = {
+    name: "Sajal",
+    age: 27
+};
+
+let numbers = [10, 20, 30];
+
+function greet() {
+    console.log("Hello!");
+}
+
+console.log(typeof user);    // object
+console.log(typeof numbers); // object
+console.log(typeof greet);   // function
+```
+
+**Important:** Arrays, functions, dates, maps, and sets are all objects in JavaScript. Functions are callable objects, which is why `typeof function` returns `"function"`.
+
+### Primitive vs Non-Primitive Data Types
+
+| Feature | Primitive | Non-Primitive |
+|---|---|---|
+| Data | Single value | Object or collection of values |
+| Mutability | Immutable values | Objects can be mutable |
+| Assignment | Copies the value | Copies the object reference |
+| Comparison | By value | By object identity |
+| Examples | Number, String, Boolean | Object, Array, Function |
+
+### Example: Primitive Value Assignment
+
+```javascript
+let a = 10;
+let b = a;
+
+b = 20;
+
+console.log(a); // 10
+console.log(b); // 20
+```
+
+**Explanation:**
+
+The value of `a` is copied into `b`. Changing `b` does not affect `a`.
+
+### Example: Non-Primitive Reference Assignment
+
+```javascript
+let obj1 = {
+    name: "Sajal"
+};
+
+let obj2 = obj1;
+
+obj2.name = "Rahul";
+
+console.log(obj1.name); // Rahul
+console.log(obj2.name); // Rahul
+```
+
+**Explanation:**
+
+The object is not duplicated. Both variables refer to the same object in memory. Therefore, changing a property through one reference is visible through the other.
+
+### Important Interview Questions
+
+**Q1. How many primitive data types are there in JavaScript?**
+
+JavaScript has 7 primitive data types: Number, String, Boolean, Undefined, Null, BigInt, and Symbol.
+
+**Q2. Is JavaScript a statically typed or dynamically typed language?**
+
+JavaScript is dynamically typed because variable types are determined at runtime, and a variable can hold values of different types during its lifetime.
+
+```javascript
+let value = 10;
+value = "Hello";
+value = true;
+```
+
+**Q3. What is the difference between null and undefined?**
+
+- `undefined` generally means a variable has been declared but has not been assigned a value.
+- `null` represents the intentional absence of a value.
+
+```javascript
+let a;
+let b = null;
+
+console.log(a); // undefined
+console.log(b); // null
+```
+
+**Q4. Why does typeof null return "object"?**
+
+This is a historical JavaScript behavior originating from its early implementation. It is retained for backward compatibility.
+
+```javascript
+console.log(typeof null); // object
+```
+
+**Q5. Are arrays primitive or non-primitive?**
+
+Arrays are non-primitive because they are objects in JavaScript.
+
+```javascript
+console.log(typeof []); // object
+console.log(Array.isArray([])); // true
+```
+
+**Q6. What is the difference between typeof and Array.isArray()?**
+
+`typeof` returns `"object"` for arrays, whereas `Array.isArray()` specifically checks whether a value is an array.
+
+```javascript
+console.log(typeof [1, 2, 3]); // object
+console.log(Array.isArray([1, 2, 3])); // true
+```
+
+### Quick Revision
+
+- JavaScript has 7 primitive data types.
+- Primitive types: Number, String, Boolean, Undefined, Null, BigInt, Symbol.
+- Objects are the fundamental non-primitive data type.
+- Arrays and functions are also objects.
+- `typeof null` returns `"object"` due to historical behavior.
+- `typeof []` returns `"object"`.
+- `typeof function() {}` returns `"function"`.
+- Primitive assignment copies the value.
+- Object assignment copies the reference.
+- JavaScript is dynamically typed.
+
+## 28. Event Loop
 
 ## 31. Browser Object Model
 
