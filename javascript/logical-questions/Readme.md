@@ -338,3 +338,233 @@ My name is Sajal, I live in Indore, India
 3. `"Indore"` is provided as the first argument in advance.
 4. The returned function is stored in `newFunction`.
 5. When `newFunction("India")` is called, the original function executes.
+
+# Question 13.
+
+```javascript
+console.log("Start");
+
+setTimeout(() => {
+    console.log("setTimeout");
+}, 0);
+
+Promise.resolve().then(() => {
+    console.log("Promise");
+});
+
+console.log("End");
+```
+
+**Output**
+
+```text
+Start
+End
+Promise
+setTimeout
+```
+
+**Explanation**
+
+1. "Start" executes synchronously.
+2. setTimeout() schedules a task.
+3. Promise.resolve().then() schedules a microtask.
+4. "End" executes synchronously.
+5. The synchronous code finishes.
+6. The Microtask Queue is processed first, so "Promise" executes.
+7. The Event Loop then processes the timer task, so "setTimeout" executes.
+
+# Question 14.
+
+```javascript
+console.log("Start");
+
+setTimeout(() => {
+    console.log("Timer 1");
+}, 0);
+
+Promise.resolve().then(() => {
+    console.log("Promise 1");
+});
+
+setTimeout(() => {
+    console.log("Timer 2");
+}, 0);
+
+Promise.resolve().then(() => {
+    console.log("Promise 2");
+});
+
+console.log("End");
+```
+
+**Output**
+
+```text
+Start
+End
+Promise 1
+Promise 2
+Timer 1
+Timer 2
+```
+
+**Explanation**
+
+1. Synchronous code executes first.
+2. Both Promise callbacks enter the Microtask Queue.
+3. Both timer callbacks are scheduled as tasks.
+4. The microtasks execute first, in their scheduling order.
+5. The timer callbacks execute afterward, in their scheduling order in this example.
+
+# Question 15.
+
+```javascript
+console.log("Start");
+
+setTimeout(() => {
+    console.log("setTimeout");
+}, 0);
+
+Promise.resolve().then(() => {
+    console.log("Promise 1");
+
+    Promise.resolve().then(() => {
+        console.log("Promise 2");
+    });
+});
+
+console.log("End");
+```
+
+**Output**
+
+```text
+Start
+End
+Promise 1
+Promise 2
+setTimeout
+```
+
+**Explanation**
+
+1. `"Start"` executes.
+2. The timer callback is scheduled.
+3. The first Promise callback is scheduled as a microtask.
+4. `"End"` executes.
+5. `"Promise 1"` executes.
+6. During that callback, another Promise callback is scheduled.
+7. `"Promise 2"` executes before the next task.
+8. `"setTimeout"` executes afterward.
+
+**Important:** Microtasks added while processing the Microtask Queue are also processed before moving to the next task.
+
+# Question 16.
+
+```javascript
+console.log("Start");
+
+async function getData() {
+    console.log("Inside async function");
+
+    await Promise.resolve();
+
+    console.log("After await");
+}
+
+getData();
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+Inside async function
+End
+After await
+```
+
+**Explanation:**
+
+1. `"Start"` executes synchronously.
+2. `getData()` is called.
+3. `"Inside async function"` executes synchronously.
+4. `await` pauses the async function's execution.
+5. The continuation after `await` is scheduled as a microtask.
+6. `"End"` executes synchronously.
+7. The Microtask Queue is processed.
+8. `"After await"` executes.
+
+**Important:** `await` pauses the execution of its surrounding async function, not the entire JavaScript thread.
+
+# Question 17.
+
+```javascript
+console.log("Start");
+
+const promise = new Promise((resolve, reject) => {
+    console.log("Promise executor");
+
+    resolve();
+});
+
+promise.then(() => {
+    console.log("Promise callback");
+});
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+Promise executor
+End
+Promise callback
+```
+
+**Explanation:**
+
+- The Promise executor function executes synchronously.
+- Calling `resolve()` fulfills the Promise.
+- The `.then()` callback is scheduled as a microtask.
+- Remaining synchronous code executes first.
+- The Promise callback executes afterward.
+
+# Question 18.
+
+```javascript
+console.log("Fetching user...");
+
+fetch("/api/user")
+    .then((response) => response.json())
+    .then((data) => {
+        console.log("User data:", data);
+    });
+
+console.log("Request initiated");
+```
+
+**Output:**
+
+```text
+Fetching user...
+Request initiated
+User data: { ... }
+```
+
+The exact response time depends on the network and server.
+
+**Explanation:**
+
+1. JavaScript starts the fetch operation.
+2. The browser handles the network request.
+3. JavaScript continues executing other code.
+4. When the response is available and the Promise settles, its continuation becomes eligible for microtask execution.
+5. The callback executes when the current synchronous execution and higher-priority microtasks allow it.
+
+# Question 19. 

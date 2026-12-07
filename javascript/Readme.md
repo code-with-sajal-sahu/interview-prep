@@ -4038,15 +4038,1009 @@ console.log(Array.isArray([1, 2, 3])); // true
 - Object assignment copies the reference.
 - JavaScript is dynamically typed.
 
-## 28. Event Loop
+## 28. What is the Event Loop?
 
-## 31. Browser Object Model
+The Event Loop is a mechanism in JavaScript that coordinates the execution of synchronous code and asynchronous callbacks.
 
-- Provides a way to interact with browsers using a window object.
-- It is not the object of javascript
-- alert(), confirm(), prompt(), open(), close(), setTimeout() are some important methods of window object.
+JavaScript executes synchronous code using the Call Stack. When asynchronous operations are initiated, they are handled by the JavaScript runtime or delegated to external APIs. Once those operations are ready, their callbacks are scheduled for execution.
 
-## 32. Generator functions
+The Event Loop continuously checks whether the Call Stack is empty and determines when queued callbacks can execute.
+
+**In simple words:** The Event Loop helps JavaScript handle asynchronous operations without blocking the main execution thread while waiting for them to complete.
+
+### Why do we need the Event Loop?
+
+JavaScript traditionally executes application code on a single main thread, meaning it executes one piece of JavaScript at a time on that thread.
+
+Consider this example:
+
+```javascript
+console.log("Start");
+
+setTimeout(() => {
+    console.log("Timer completed");
+}, 2000);
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+End
+Timer completed
+```
+
+**Explanation:**
+
+1. `console.log("Start")` executes immediately.
+2. `setTimeout()` schedules a timer through the runtime.
+3. JavaScript does not wait for the timer to finish.
+4. `console.log("End")` executes immediately.
+5. After the timer expires, its callback becomes eligible for execution.
+6. The Event Loop allows the callback to execute when the Call Stack is available.
+
+Without asynchronous execution, JavaScript would have to wait for operations such as timers, network requests, and file operations, potentially blocking other work.
+
+### Components of the JavaScript Event Loop
+
+To understand the Event Loop, we need to understand its main components.
+
+#### 1. Call Stack
+
+The Call Stack is a data structure that keeps track of currently executing function calls.
+
+It follows the LIFO (Last In, First Out) principle.
+
+When a function is called, its execution context is pushed onto the Call Stack. When the function finishes, its execution context is removed.
+
+**Example:**
+
+```javascript
+function first() {
+    console.log("First function");
+    second();
+}
+
+function second() {
+    console.log("Second function");
+}
+
+first();
+```
+
+**Execution:**
+
+1. `first()` is pushed onto the Call Stack.
+2. `second()` is called and pushed onto the Call Stack.
+3. `second()` completes and is removed.
+4. `first()` completes and is removed.
+
+**Output:**
+
+```text
+First function
+Second function
+```
+
+#### 2. Web APIs / Runtime APIs
+
+JavaScript itself does not provide the underlying implementation for every asynchronous operation.
+
+The runtime environment provides APIs to handle operations such as:
+
+- `setTimeout()` and `setInterval()`
+- DOM events such as clicks and keyboard events
+- Network requests using `fetch()`
+- Other browser-supported asynchronous operations
+
+For example:
+
+```javascript
+console.log("Start");
+
+setTimeout(() => {
+    console.log("Timer callback");
+}, 2000);
+
+console.log("End");
+```
+
+The browser runtime manages the timer while JavaScript continues executing the remaining synchronous code.
+
+**Important:** Web APIs are provided by the browser, not by the JavaScript language itself.
+
+In Node.js, asynchronous operations are handled through Node.js APIs and its underlying runtime, including libuv.
+
+#### 3. Callback Queues
+
+When asynchronous operations complete, their callbacks can be scheduled into queues for later execution.
+
+Two important categories to understand are:
+
+**A. Microtask Queue**
+
+The Microtask Queue contains high-priority jobs that are processed after the current synchronous execution finishes and before the next task is processed.
+
+Common examples:
+
+- Promise callbacks (`.then()`, `.catch()`, `.finally()`).
+- `queueMicrotask()`.
+- The continuation of an `async` function after an `await` expression.
+
+**B. Task Queue (Macrotask Queue)**
+
+The Task Queue contains tasks that are processed by the Event Loop.
+
+Common examples in browsers include:
+
+- `setTimeout()` callbacks.
+- `setInterval()` callbacks.
+- DOM event callbacks.
+- Message events.
+
+**Important:** Microtasks are generally processed before the next task begins. The browser also performs rendering at appropriate points in its event loop.
+
+#### 4. Event Loop
+
+The Event Loop coordinates the execution of synchronous code, microtasks, and tasks.
+
+Its simplified working process:
+
+1. Execute synchronous JavaScript using the Call Stack.
+2. When asynchronous operations complete, their callbacks are scheduled in the appropriate queues.
+3. Once the current synchronous execution finishes, process the Microtask Queue until it is empty.
+4. The Event Loop selects the next eligible task.
+5. The selected callback executes on the Call Stack.
+6. Microtasks generated during that task are processed before the next task.
+7. The cycle continues.
+
+### Event Loop Architecture
+
+```text
+                JavaScript Runtime
+                       |
+                       v
+                +-------------+
+                | Call Stack  |
+                +-------------+
+                       |
+                       | Executes
+                       v
+             +--------------------+
+             | Synchronous Code   |
+             +--------------------+
+
+                       |
+              Asynchronous Operations
+                       |
+             +---------------------+
+             | Runtime APIs        |
+             |                     |
+             | Timers / Network /  |
+             | DOM Events           |
+             +---------------------+
+                       |
+                 Callback Ready
+                       |
+             +---------------------+
+             |   Microtask Queue   |
+             | Promise / await     |
+             +---------------------+
+
+             +---------------------+
+             |     Task Queue      |
+             | setTimeout / Events |
+             +---------------------+
+                       |
+                       v
+                +-------------+
+                | Event Loop  |
+                +-------------+
+                       |
+             Checks Call Stack
+                       |
+                       v
+             Executes Eligible Work
+```
+
+This is a simplified conceptual diagram. Browser event loops also coordinate rendering and other task sources.
+
+### Example 1: Synchronous Code vs setTimeout()
+
+```javascript
+console.log("Start");
+
+setTimeout(() => {
+    console.log("Inside setTimeout");
+}, 0);
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+End
+Inside setTimeout
+```
+
+**Explanation:**
+
+1. `"Start"` executes synchronously.
+2. `setTimeout()` schedules its callback as a future task.
+3. `"End"` executes synchronously.
+4. The current synchronous execution finishes.
+5. The timer callback executes when it becomes eligible and the runtime can process it.
+
+**Important:** `setTimeout(callback, 0)` does not mean the callback executes immediately. It means the timer has a zero-millisecond delay, subject to runtime scheduling and other constraints.
+
+### Example 2: Microtask vs Macrotask
+
+```javascript
+console.log("Start");
+
+setTimeout(() => {
+    console.log("setTimeout");
+}, 0);
+
+Promise.resolve().then(() => {
+    console.log("Promise");
+});
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+End
+Promise
+setTimeout
+```
+
+**Explanation:**
+
+1. `"Start"` executes synchronously.
+2. `setTimeout()` schedules a task.
+3. `Promise.resolve().then()` schedules a microtask.
+4. `"End"` executes synchronously.
+5. The synchronous code finishes.
+6. The Microtask Queue is processed first, so `"Promise"` executes.
+7. The Event Loop then processes the timer task, so `"setTimeout"` executes.
+
+**Interview rule:** After the current synchronous execution completes, microtasks are processed before the next task.
+
+### Example 3: Multiple Microtasks and Macrotasks
+
+```javascript
+console.log("Start");
+
+setTimeout(() => {
+    console.log("Timer 1");
+}, 0);
+
+Promise.resolve().then(() => {
+    console.log("Promise 1");
+});
+
+setTimeout(() => {
+    console.log("Timer 2");
+}, 0);
+
+Promise.resolve().then(() => {
+    console.log("Promise 2");
+});
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+End
+Promise 1
+Promise 2
+Timer 1
+Timer 2
+```
+
+**Explanation:**
+
+- Synchronous code executes first.
+- Both Promise callbacks enter the Microtask Queue.
+- Both timer callbacks are scheduled as tasks.
+- The microtasks execute first, in their scheduling order.
+- The timer callbacks execute afterward, in their scheduling order in this example.
+
+### Example 4: Promise vs setTimeout()
+
+```javascript
+console.log("Start");
+
+setTimeout(() => {
+    console.log("setTimeout");
+}, 0);
+
+Promise.resolve().then(() => {
+    console.log("Promise 1");
+
+    Promise.resolve().then(() => {
+        console.log("Promise 2");
+    });
+});
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+End
+Promise 1
+Promise 2
+setTimeout
+```
+
+**Explanation:**
+
+1. `"Start"` executes.
+2. The timer callback is scheduled.
+3. The first Promise callback is scheduled as a microtask.
+4. `"End"` executes.
+5. `"Promise 1"` executes.
+6. During that callback, another Promise callback is scheduled.
+7. `"Promise 2"` executes before the next task.
+8. `"setTimeout"` executes afterward.
+
+**Important:** Microtasks added while processing the Microtask Queue are also processed before moving to the next task.
+
+### Example 5: async/await and the Event Loop
+
+The `async/await` syntax is built on top of Promises.
+
+When JavaScript encounters `await`, the async function pauses at that point, and its continuation is scheduled as a Promise job when the awaited value settles.
+
+```javascript
+console.log("Start");
+
+async function getData() {
+    console.log("Inside async function");
+
+    await Promise.resolve();
+
+    console.log("After await");
+}
+
+getData();
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+Inside async function
+End
+After await
+```
+
+**Explanation:**
+
+1. `"Start"` executes synchronously.
+2. `getData()` is called.
+3. `"Inside async function"` executes synchronously.
+4. `await` pauses the async function's execution.
+5. The continuation after `await` is scheduled as a microtask.
+6. `"End"` executes synchronously.
+7. The Microtask Queue is processed.
+8. `"After await"` executes.
+
+**Important:** `await` pauses the execution of its surrounding async function, not the entire JavaScript thread.
+
+### Example 6: Promise Executor vs Promise Callback
+
+This is a very common interview question.
+
+```javascript
+console.log("Start");
+
+const promise = new Promise((resolve, reject) => {
+    console.log("Promise executor");
+
+    resolve();
+});
+
+promise.then(() => {
+    console.log("Promise callback");
+});
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+Promise executor
+End
+Promise callback
+```
+
+**Explanation:**
+
+- The Promise executor function executes synchronously.
+- Calling `resolve()` fulfills the Promise.
+- The `.then()` callback is scheduled as a microtask.
+- Remaining synchronous code executes first.
+- The Promise callback executes afterward.
+
+**Interview tip:** Creating a Promise does not automatically make its executor asynchronous.
+
+### 7. JavaScript Event Loop in Node.js
+
+Node.js also has an Event Loop, but its implementation and scheduling behavior differ from the browser.
+
+Node.js uses libuv to manage its event loop and many asynchronous I/O operations.
+
+Some important Node.js concepts:
+
+| Component | Description |
+|---|---|
+| Call Stack | Executes JavaScript functions |
+| libuv | Provides the event loop and asynchronous I/O support |
+| Microtask Queue | Handles Promise-related microtasks |
+| `process.nextTick()` Queue | Handles callbacks scheduled using `process.nextTick()` |
+| Event Loop Phases | Different phases handle timers, I/O callbacks, polling, checking, and closing callbacks |
+
+Some important Node.js event loop phases:
+
+1. Timers
+2. Pending Callbacks
+3. Idle, Prepare
+4. Poll
+5. Check
+6. Close Callbacks
+
+**Important Node.js interview distinction:**
+
+- `process.nextTick()` callbacks are processed before Promise microtasks in the usual Node.js scheduling model.
+- Promise callbacks are processed as microtasks.
+- `setImmediate()` callbacks execute in the Check phase.
+- `setTimeout()` callbacks execute in the Timers phase when eligible.
+
+Do not assume that every Node.js output-ordering question follows exactly the same rules as browser JavaScript.
+
+### 8. What Happens When JavaScript Executes a Blocking Operation?
+
+The Event Loop cannot execute another JavaScript callback on the same thread while the Call Stack is busy.
+
+Example:
+
+```javascript
+console.log("Start");
+
+const start = Date.now();
+
+while (Date.now() - start < 3000) {
+    // Blocking operation
+}
+
+console.log("End");
+
+setTimeout(() => {
+    console.log("Timer callback");
+}, 0);
+```
+
+**Output:**
+
+```text
+Start
+End
+Timer callback
+```
+
+The loop blocks the main JavaScript thread for approximately three seconds.
+
+Even though JavaScript could schedule other asynchronous work, callbacks cannot execute on that thread until the Call Stack becomes available.
+
+**Real-world impact:**
+
+- UI becomes unresponsive.
+- Button clicks may not be handled immediately.
+- Animations may freeze.
+- Network response callbacks may be delayed.
+
+For CPU-intensive work, we can consider Web Workers in browsers or Worker Threads in Node.js.
+
+### 9. Real-World Example in MERN Stack
+
+Consider a React application that fetches user data from a Node.js backend.
+
+```javascript
+console.log("Fetching user...");
+
+fetch("/api/user")
+    .then((response) => response.json())
+    .then((data) => {
+        console.log("User data:", data);
+    });
+
+console.log("Request initiated");
+```
+
+**Output:**
+
+```text
+Fetching user...
+Request initiated
+User data: { ... }
+```
+
+The exact response time depends on the network and server.
+
+**Explanation:**
+
+1. JavaScript starts the fetch operation.
+2. The browser handles the network request.
+3. JavaScript continues executing other code.
+4. When the response is available and the Promise settles, its continuation becomes eligible for microtask execution.
+5. The callback executes when the current synchronous execution and higher-priority microtasks allow it.
+
+This is how JavaScript applications can handle network requests without blocking the main thread while waiting for the response.
+
+### 10. Important Interview Questions
+
+**Q1. What is the Event Loop in JavaScript?**
+
+The Event Loop is a mechanism that coordinates synchronous execution and asynchronous callbacks. It checks whether the Call Stack is available and schedules eligible queued work for execution.
+
+**Q2. Is JavaScript single-threaded?**
+
+JavaScript typically executes application code on a single main thread with one Call Stack per execution context. However, browser and Node.js runtimes can perform operations using additional threads and worker mechanisms.
+
+**Q3. What is the difference between Call Stack and Callback Queue?**
+
+- Call Stack: Executes JavaScript functions.
+- Callback Queue: Holds callbacks waiting for execution.
+
+**Q4. What is the difference between Microtask Queue and Task Queue?**
+
+Microtasks include Promise callbacks and `queueMicrotask()`. Tasks include timer callbacks and many event callbacks. After the current synchronous execution, microtasks are processed before the next task.
+
+**Q5. Which executes first: Promise or setTimeout?**
+
+In the standard browser example, a Promise `.then()` callback executes before a `setTimeout()` callback when both are scheduled during the same synchronous execution.
+
+**Q6. Does setTimeout(callback, 0) execute immediately?**
+
+No. It schedules a timer callback that becomes eligible after the specified delay. It still needs to wait until the current execution and applicable queued work allow it to run.
+
+**Q7. Does await block the JavaScript thread?**
+
+No. It pauses the surrounding async function and allows other JavaScript work to continue. Its continuation is scheduled when the awaited Promise settles.
+
+**Q8. What happens if the Call Stack never becomes empty?**
+
+Queued callbacks cannot execute on that JavaScript thread. This can make the application unresponsive.
+
+**Q9. What is the difference between Promise executor and Promise.then()?**
+
+The Promise executor runs synchronously when the Promise is created. The `.then()` callback runs asynchronously as a microtask after the Promise settles.
+
+**Q10. What is the role of libuv in Node.js?**
+
+libuv provides Node.js with its event loop, asynchronous I/O support, and thread pool for certain operations.
+
+### 11. Quick Revision
+
+- Event Loop coordinates synchronous and asynchronous JavaScript execution.
+- Call Stack executes JavaScript functions.
+- Browser Web APIs handle timers, network requests, and DOM events.
+- Node.js uses runtime APIs and libuv.
+- Microtask Queue contains Promise callbacks and other microtasks.
+- Task Queue contains tasks such as timer and event callbacks.
+- Synchronous code executes before queued callbacks.
+- Microtasks are processed before the next task.
+- `setTimeout(callback, 0)` does not execute immediately.
+- Promise executor executes synchronously.
+- Promise `.then()` callbacks execute as microtasks.
+- `await` pauses the surrounding async function, not the entire thread.
+- Blocking synchronous code delays callback execution.
+- Node.js and browser Event Loops have different scheduling details.
+
+**Remember:**
+
+Synchronous Code :arrow_right: Microtasks :arrow_right: Next Task :arrow_right: Microtasks :arrow_right: Next Task
+
+This is a useful simplified model for understanding browser Event Loop output questions.
+
+## 29. Browser Object Model (BOM)
+
+BOM stands for Browser Object Model.
+
+The Browser Object Model provides JavaScript with interfaces to interact with the browser window and its features.
+
+It allows developers to perform browser-related operations such as:
+- Displaying alert messages.
+- Opening and closing browser windows.
+- Navigating between web pages.
+- Accessing browser history.
+- Getting information about the browser's location.
+- Managing timers.
+
+The `window` object is the central object of the BOM in browsers. It represents the browser window and provides access to many browser APIs.
+
+**Important:** BOM is not part of the JavaScript language itself. It is provided by the browser environment.
+
+### 1. Window Object
+
+The `window` object is the global object in a browser's classic script environment.
+
+It provides access to browser-related properties, methods, and objects.
+
+**Example:**
+
+```javascript
+console.log(window);
+console.log(window.innerWidth);
+console.log(window.innerHeight);
+```
+
+We can also access many window properties and methods without explicitly writing `window`.
+
+```javascript
+window.alert("Hello!");
+
+alert("Hello!");
+```
+
+Both statements call the same browser alert method.
+
+### 2. Important BOM Methods
+
+#### A. alert()
+
+Displays an alert dialog with a message.
+
+```javascript
+alert("Welcome to our website!");
+```
+
+It displays a message and waits for the user to dismiss the dialog.
+
+#### B. confirm()
+
+Displays a dialog with OK and Cancel buttons.
+
+It returns:
+- `true` if the user clicks OK.
+- `false` if the user clicks Cancel.
+
+```javascript
+const result = confirm("Do you want to delete this record?");
+
+if (result) {
+    console.log("Record deleted");
+} else {
+    console.log("Deletion cancelled");
+}
+```
+
+#### C. prompt()
+
+Displays a dialog that asks the user to enter some information.
+
+It returns:
+- The entered string if the user submits.
+- `null` if the user cancels.
+
+```javascript
+const name = prompt("Enter your name:");
+
+console.log(name);
+```
+
+#### D. open()
+
+Opens a new browser window or tab.
+
+```javascript
+window.open(
+    "https://www.google.com",
+    "_blank"
+);
+```
+
+Common target values:
+- `_blank`: Opens in a new browsing context.
+- `_self`: Opens in the current browsing context.
+
+**Important:** Modern browsers may block popups unless `window.open()` is triggered by a direct user action, such as a button click.
+
+#### E. close()
+
+Closes the current browser window or tab when permitted.
+
+```javascript
+window.close();
+```
+
+**Important:** Browsers generally restrict scripts from closing windows or tabs that were not opened by the script.
+
+#### F. setTimeout()
+
+Executes a callback once after a specified delay.
+
+```javascript
+setTimeout(() => {
+    console.log("Executed after 2 seconds");
+}, 2000);
+```
+
+#### G. setInterval()
+
+Executes a callback repeatedly with a specified delay between scheduled executions.
+
+```javascript
+const timer = setInterval(() => {
+    console.log("Executed repeatedly");
+}, 1000);
+```
+
+To stop the interval:
+
+```javascript
+clearInterval(timer);
+```
+
+To cancel a timeout before it executes:
+
+```javascript
+const timer = setTimeout(() => {
+    console.log("Hello");
+}, 5000);
+
+clearTimeout(timer);
+```
+
+### 3. Important BOM Objects
+
+The `window` object provides access to several important browser objects.
+
+| Object | Description | Example |
+|---|---|---|
+| `window` | Represents the browser window | `window.innerWidth` |
+| `location` | Provides information about the current URL and navigation | `location.href` |
+| `history` | Provides access to browser session history | `history.back()` |
+| `navigator` | Provides information about the browser and environment | `navigator.userAgent` |
+| `screen` | Provides information about the user's screen | `screen.width` |
+| `document` | Represents the loaded HTML document | `document.title` |
+
+#### A. Location Object
+
+The `location` object provides information about the current URL and allows navigation to other URLs.
+
+```javascript
+console.log(location.href);
+console.log(location.hostname);
+console.log(location.pathname);
+console.log(location.protocol);
+```
+
+Example:
+
+```javascript
+// Navigate to another page
+location.href = "https://www.google.com";
+
+// Reload current page
+location.reload();
+```
+
+Important properties:
+
+| Property | Description |
+|---|---|
+| `href` | Complete URL |
+| `hostname` | Domain name |
+| `pathname` | URL path |
+| `protocol` | URL protocol, such as `https:` |
+| `search` | Query string |
+| `hash` | URL fragment |
+
+#### B. History Object
+
+The `history` object allows interaction with the browser's session history.
+
+```javascript
+// Go to previous page
+history.back();
+
+// Go to next page
+history.forward();
+
+// Move backward by two entries
+history.go(-2);
+
+// Get number of entries in session history
+console.log(history.length);
+```
+
+We can also modify the current history entry or add a new entry without a full page reload:
+
+```javascript
+history.pushState({}, "", "/profile");
+
+history.replaceState({}, "", "/dashboard");
+```
+
+#### C. Navigator Object
+
+The `navigator` object provides information about the browser and its environment.
+
+```javascript
+console.log(navigator.userAgent);
+console.log(navigator.language);
+console.log(navigator.onLine);
+```
+
+Example:
+
+```javascript
+if (navigator.onLine) {
+    console.log("Browser is online");
+} else {
+    console.log("Browser is offline");
+}
+```
+
+**Note:** `navigator.onLine` is only an indication of network connectivity. It does not guarantee that the internet or a particular server is reachable.
+
+#### D. Screen Object
+
+The `screen` object provides information about the user's display screen.
+
+```javascript
+console.log(screen.width);
+console.log(screen.height);
+console.log(screen.availWidth);
+console.log(screen.availHeight);
+```
+
+### 4. Difference Between BOM and DOM
+
+This is a very common JavaScript interview question.
+
+**BOM (Browser Object Model):**
+
+BOM provides interfaces to interact with the browser window and browser-related features.
+
+**DOM (Document Object Model):**
+
+DOM represents the HTML document as a tree of objects and allows JavaScript to access and manipulate HTML elements and content.
+
+| Feature | BOM | DOM |
+|---|---|---|
+| Full form | Browser Object Model | Document Object Model |
+| Purpose | Interact with browser features | Interact with HTML document |
+| Main object | `window` | `document` |
+| Examples | `location`, `history`, `navigator` | `getElementById()`, `querySelector()` |
+| Provided by | Browser environment | Browser environment |
+
+**Example of BOM:**
+
+```javascript
+// Get current URL
+console.log(window.location.href);
+
+// Show browser alert
+window.alert("Hello!");
+```
+
+**Example of DOM:**
+
+```javascript
+// Access an HTML element
+const heading = document.getElementById("heading");
+
+// Change its content
+heading.textContent = "Hello JavaScript!";
+```
+
+**Relationship between BOM and DOM:**
+
+The `document` object is accessible through the `window` object in browsers.
+
+```javascript
+console.log(window.document === document); // true
+```
+
+### 5. Real-World Use Cases
+
+| Requirement | BOM API |
+|---|---|
+| Redirect user after login | `location.href` |
+| Reload the current page | `location.reload()` |
+| Navigate to the previous page | `history.back()` |
+| Display a confirmation dialog | `confirm()` |
+| Open an external link | `window.open()` |
+| Check browser language | `navigator.language` |
+| Get screen dimensions | `screen.width` |
+| Schedule a delayed operation | `setTimeout()` |
+
+### 6. Important Interview Questions
+
+**Q1. What is BOM in JavaScript?**
+
+BOM stands for Browser Object Model. It provides browser-specific APIs that allow JavaScript to interact with the browser window, navigation, history, screen, and other browser features.
+
+**Q2. Is BOM a part of JavaScript?**
+
+No. BOM is provided by the browser environment, not by the core JavaScript language.
+
+**Q3. What is the window object?**
+
+The `window` object represents the browser window and acts as the global object in a browser's classic script environment. It provides access to browser APIs and global properties.
+
+**Q4. What is the difference between alert(), confirm(), and prompt()?**
+
+- `alert()` displays a message.
+- `confirm()` asks the user to confirm an action and returns a Boolean.
+- `prompt()` asks the user to enter text and returns a string or null.
+
+**Q5. What is the difference between location.href and location.assign()?**
+
+Both navigate the browser to another URL and create a history entry.
+
+```javascript
+location.href = "/profile";
+
+// Equivalent navigation approach
+location.assign("/profile");
+```
+
+**Q6. What is the difference between location.assign() and location.replace()?**
+
+- `assign()` navigates to a new URL and keeps the current page in session history.
+- `replace()` navigates to a new URL and replaces the current history entry.
+
+**Q7. What is the difference between setTimeout() and setInterval()?**
+
+- `setTimeout()` schedules a callback to execute once after a delay.
+- `setInterval()` schedules a callback to execute repeatedly at a specified interval.
+
+**Q8. Can JavaScript close a browser window using window.close()?**
+
+Yes, but browsers generally restrict scripts from closing windows that were not opened by the script itself.
+
+### 7. Quick Revision
+
+- BOM stands for Browser Object Model.
+- BOM allows JavaScript to interact with browser features.
+- `window` is the central browser global object.
+- BOM is provided by the browser, not by the JavaScript language itself.
+- `alert()` displays a message.
+- `confirm()` returns true or false.
+- `prompt()` returns entered text or null.
+- `open()` opens a browsing context.
+- `close()` closes a window when permitted.
+- `setTimeout()` executes a callback once after a delay.
+- `setInterval()` executes a callback repeatedly.
+- `location` handles URL information and navigation.
+- `history` handles session history.
+- `navigator` provides browser and environment information.
+- `screen` provides screen information.
+- DOM is used to manipulate the HTML document, whereas BOM is used to interact with browser features.
+
+## 30. Generator functions
 
 A generator-function is defined like a normal function, but whenever it needs to generate a value, it does so with the yield keyword rather than return. The yield statement suspends the function’s execution and sends a value back to the caller, but retains enough state to enable the function to resume where it is left off. When resumed, the function continues execution immediately after the last yield run. 
 
@@ -4087,18 +5081,24 @@ How execution works
 3. The next calls resume execution from where it paused, reaching yield 2 and then yield 3.
 4. The final call completes the function and returns done: true.
 
-## 33. Why do we need modules?
+## 31. Why do we need modules?
 
 Putting all the code in a single file is impractical, especially when working in groups, modules overcome this problem by dividing code into various files known as modules. Using modules facilitates team co-operation since each member may work on a separate module without interfering with the rest of the application.
 
-## 34. Event handling
+## 32. Event handling
 
 A user visiting a website may cause numerous events, such as the click event, which occurs when the user clicks someplace on a webpage. Event handling refers to the process of responding to these events.
 Event handlers are your own functions that will be triggered in response to interactions like clicking, hovering, focusing form inputs, and so on.
 
-## 35. Window object vs document object
+## 33. Window object vs document object
 
-## 36. Accessor Functions
+- `window` represents the browser window.
+
+- `document` represents the HTML page loaded inside that window.
+
+- `document` is accessible as window.document.
+
+## 34. Accessor Functions
 
 ES5 introduced javascript accessors. The accessor functions get or set properties on an object Setters use the set keyword and getters use the get keyword.
 
