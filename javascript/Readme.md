@@ -7015,4 +7015,1017 @@ This eventually results in a `RangeError: Maximum call stack size exceeded` in t
 
 An Execution Context is the environment in which JavaScript code is executed. It manages variables, functions, scope, and execution flow. It is commonly explained using two components: the Memory Component (Variable Environment) and the Code Component (Thread of Execution).
 
-## 43. 
+## 43.Execution Order of setTimeout(), Promise.then(), and process.nextTick() in Node.js
+
+### 1. What is the Execution Order?
+
+In Node.js, `process.nextTick()`, `Promise.then()`, and `setTimeout()` are used to schedule callbacks for execution at different stages of the asynchronous execution process.
+
+When all three are scheduled during the same synchronous execution in a typical Node.js CommonJS module, their execution order is:
+
+1. Synchronous Code
+2. `process.nextTick()` callbacks
+3. `Promise.then()` callbacks
+4. `setTimeout()` callback (when its timer becomes eligible)
+
+**Important:** This is the typical ordering for callbacks scheduled during the initial synchronous execution of a CommonJS module. More complex execution contexts can produce different ordering details.
+
+### 2. Understanding the Three Mechanisms
+
+#### A. process.nextTick()
+
+`process.nextTick()` is a Node.js-specific API that schedules a callback to execute after the current JavaScript operation completes, before Node.js continues to the next Event Loop phase.
+
+**Example:**
+
+```javascript
+console.log("Start");
+
+process.nextTick(() => {
+    console.log("Next Tick");
+});
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+End
+Next Tick
+```
+
+**Explanation:**
+
+- `Start` executes synchronously.
+- `process.nextTick()` schedules its callback.
+- `End` executes synchronously.
+- After the current synchronous execution completes, the nextTick callback executes.
+
+#### B. Promise.then()
+
+`Promise.then()` schedules its callback in the Promise Microtask Queue.
+
+**Example:**
+
+```javascript
+console.log("Start");
+
+Promise.resolve().then(() => {
+    console.log("Promise");
+});
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+End
+Promise
+```
+
+**Explanation:**
+
+- `Start` executes synchronously.
+- The Promise callback is scheduled as a microtask.
+- `End` executes synchronously.
+- After synchronous execution finishes, the Promise callback executes.
+
+#### C. setTimeout()
+
+`setTimeout()` schedules a callback to execute after a specified delay.
+
+**Example:**
+
+```javascript
+console.log("Start");
+
+setTimeout(() => {
+    console.log("Timer");
+}, 0);
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+End
+Timer
+```
+
+**Explanation:**
+
+- `Start` executes synchronously.
+- `setTimeout()` schedules a timer callback.
+- `End` executes synchronously.
+- The timer callback executes when it becomes eligible and Node.js reaches the appropriate Event Loop processing point.
+
+**Important:** `setTimeout(callback, 0)` does not mean the callback executes immediately.
+
+### 3. Example: All Three in the Same Block
+
+This is the most common interview question.
+
+```javascript
+console.log("Start");
+
+setTimeout(() => {
+    console.log("setTimeout");
+}, 0);
+
+Promise.resolve().then(() => {
+    console.log("Promise.then");
+});
+
+process.nextTick(() => {
+    console.log("process.nextTick");
+});
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+End
+process.nextTick
+Promise.then
+setTimeout
+```
+
+#### Step-by-Step Explanation
+
+**Step 1: Synchronous execution**
+
+```javascript
+console.log("Start");
+```
+
+Output: `Start`
+
+**Step 2: Schedule setTimeout callback**
+
+```javascript
+setTimeout(() => {
+    console.log("setTimeout");
+}, 0);
+```
+
+The timer callback is scheduled for later execution.
+
+**Step 3: Schedule Promise callback**
+
+```javascript
+Promise.resolve().then(() => {
+    console.log("Promise.then");
+});
+```
+
+The Promise callback is added to the Microtask Queue.
+
+**Step 4: Schedule process.nextTick callback**
+
+```javascript
+process.nextTick(() => {
+    console.log("process.nextTick");
+});
+```
+
+The callback is added to Node.js's nextTick queue.
+
+**Step 5: Continue synchronous execution**
+
+```javascript
+console.log("End");
+```
+
+Output: `End`
+
+**Step 6: Process queued callbacks**
+
+Node.js processes the scheduled callbacks in this order:
+
+1. `process.nextTick()` executes first.
+2. Promise microtasks execute next.
+3. The timer callback executes when eligible.
+
+### 4. Comparison Between process.nextTick(), Promise.then(), and setTimeout()
+
+| Feature | process.nextTick() | Promise.then() | setTimeout() |
+|---|---|---|---|
+| Environment | Node.js | Browser and Node.js | Browser and Node.js |
+| Scheduling mechanism | Next Tick Queue | Microtask Queue | Timer / Task scheduling |
+| Execution | After current operation | After current synchronous execution | When timer becomes eligible |
+| Priority in the basic CommonJS example | First | Second | Third |
+| Delay parameter | No | No | Yes |
+| Common use | Scheduling immediate follow-up work | Promise-based asynchronous operations | Delayed execution |
+
+### 5. Example: Nested Callbacks
+
+Let's understand what happens when callbacks schedule other callbacks.
+
+```javascript
+console.log("Start");
+
+process.nextTick(() => {
+    console.log("NextTick 1");
+
+    process.nextTick(() => {
+        console.log("NextTick 2");
+    });
+});
+
+Promise.resolve().then(() => {
+    console.log("Promise 1");
+
+    process.nextTick(() => {
+        console.log("NextTick 3");
+    });
+
+    Promise.resolve().then(() => {
+        console.log("Promise 2");
+    });
+});
+
+setTimeout(() => {
+    console.log("setTimeout");
+}, 0);
+
+console.log("End");
+```
+
+**Output in a typical Node.js CommonJS module:**
+
+```text
+Start
+End
+NextTick 1
+NextTick 2
+Promise 1
+Promise 2
+NextTick 3
+setTimeout
+```
+
+### Explanation
+
+1. `Start` and `End` execute synchronously.
+2. The initial nextTick queue contains `NextTick 1`.
+3. `NextTick 1` executes and schedules `NextTick 2`.
+4. `NextTick 2` executes before Promise microtasks.
+5. `Promise 1` executes.
+6. It schedules `NextTick 3` and `Promise 2`.
+7. `Promise 2` executes as part of the ongoing microtask checkpoint.
+8. After the microtask checkpoint, Node.js processes `NextTick 3`.
+9. The timer callback executes afterward.
+
+**Important interview concept:**
+
+A `process.nextTick()` callback scheduled inside a Promise callback does not interrupt the currently draining Promise microtask queue. It executes after that microtask checkpoint, before Node.js continues to the next Event Loop phase.
+
+### 6. Browser vs Node.js Execution Order
+
+There is an important difference between browser JavaScript and Node.js.
+
+| Feature | Browser | Node.js |
+|---|---|---|
+| `setTimeout()` | Supported | Supported |
+| `Promise.then()` | Supported | Supported |
+| `process.nextTick()` | Not available natively | Supported |
+| Next Tick Queue | Not available | Available |
+| Promise Microtask Queue | Available | Available |
+
+**Browser execution example:**
+
+```javascript
+console.log("Start");
+
+setTimeout(() => {
+    console.log("setTimeout");
+}, 0);
+
+Promise.resolve().then(() => {
+    console.log("Promise");
+});
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+End
+Promise
+setTimeout
+```
+
+The browser does not have Node.js's `process.nextTick()` mechanism.
+
+### 7. Important Points About process.nextTick()
+
+- `process.nextTick()` is specific to Node.js.
+- It is not one of the libuv Event Loop phases.
+- Its callback executes before Promise microtasks at normal scheduling checkpoints.
+- Continuously scheduling nextTick callbacks can starve the Event Loop.
+- It should not be used unnecessarily when a Promise or another scheduling mechanism is more appropriate.
+
+**Example of Event Loop starvation:**
+
+```javascript
+function recursiveNextTick() {
+    process.nextTick(recursiveNextTick);
+}
+
+recursiveNextTick();
+
+setTimeout(() => {
+    console.log("Timer executed");
+}, 0);
+```
+
+The timer callback may never execute because Node.js keeps processing newly scheduled nextTick callbacks.
+
+### 8. Real-World Use Cases
+
+| Mechanism | Real-world use |
+|---|---|
+| `process.nextTick()` | Scheduling a callback after the current operation, before the next Event Loop phase |
+| `Promise.then()` | Handling API responses, asynchronous operations, and Promise chains |
+| `setTimeout()` | Delayed notifications, debouncing, and scheduling future operations |
+
+For example, in a Node.js backend:
+
+```javascript
+console.log("Request received");
+
+Promise.resolve().then(() => {
+    console.log("Processing Promise");
+});
+
+process.nextTick(() => {
+    console.log("Next Tick Callback");
+});
+
+setTimeout(() => {
+    console.log("Delayed Operation");
+}, 1000);
+```
+
+**Typical output:**
+
+```text
+Request received
+Next Tick Callback
+Processing Promise
+Delayed Operation
+```
+
+### 9. Important Interview Questions
+
+**Q1. What is the execution order of process.nextTick(), Promise.then(), and setTimeout() in Node.js?**
+
+In a typical Node.js CommonJS module, when all three are scheduled during the same synchronous execution, the order is:
+
+1. Synchronous code
+2. `process.nextTick()` callbacks
+3. Promise `.then()` callbacks
+4. `setTimeout()` callback when its timer becomes eligible.
+
+**Q2. Why does process.nextTick() execute before Promise.then()?**
+
+Node.js maintains a dedicated nextTick queue that is processed before the Promise microtask queue at normal scheduling checkpoints. Therefore, callbacks scheduled using `process.nextTick()` generally execute before Promise callbacks.
+
+**Q3. Is process.nextTick() part of the Event Loop phases?**
+
+No. `process.nextTick()` uses a separate Node.js scheduling mechanism. It is not one of the libuv Event Loop phases.
+
+**Q4. Can process.nextTick() block the Event Loop?**
+
+Yes. If nextTick callbacks continuously schedule more nextTick callbacks, Node.js can keep processing them and delay other Event Loop operations, including timers and I/O callbacks. This behavior is called Event Loop starvation.
+
+**Q5. Does setTimeout(callback, 0) execute immediately?**
+
+No. It schedules a timer callback with a zero-millisecond delay. The callback executes only when the timer becomes eligible and the Event Loop can process it.
+
+**Q6. Does process.nextTick() work in browsers?**
+
+No. `process.nextTick()` is a Node.js-specific API and is not available natively in browsers.
+
+**Q7. What happens when process.nextTick() is called inside a Promise.then() callback?**
+
+The nextTick callback does not interrupt the currently executing microtask checkpoint. It is processed after the current microtask queue is drained, before Node.js continues to the next Event Loop phase.
+
+### 10. Quick Revision
+
+- `process.nextTick()` is a Node.js-specific scheduling mechanism.
+- `Promise.then()` schedules a Promise microtask.
+- `setTimeout()` schedules a timer callback.
+- In a typical CommonJS example, nextTick callbacks execute before Promise microtasks.
+- Promise microtasks execute before the next eligible timer task.
+- `process.nextTick()` is not a libuv Event Loop phase.
+- `setTimeout(callback, 0)` does not execute immediately.
+- Excessive nextTick callbacks can cause Event Loop starvation.
+- Browser JavaScript does not provide `process.nextTick()`.
+
+**Golden Rule:**
+
+For the basic Node.js CommonJS interview example:
+
+Synchronous Code → process.nextTick() → Promise.then() → setTimeout()
+
+## 44. Prototypal Inheritance vs Class Syntax in JavaScript
+
+### 1. What is Prototypal Inheritance?
+
+JavaScript uses **Prototypal Inheritance**, which means objects can inherit properties and methods directly from other objects through a prototype chain.
+
+Every ordinary JavaScript object has an internal link called `[[Prototype]]`, which points to another object or `null`.
+
+When we try to access a property on an object:
+
+1. JavaScript first searches for the property on the object itself.
+2. If the property is not found, it searches in the object's prototype.
+3. If it is still not found, it continues searching up the prototype chain.
+4. If the property is not found anywhere, JavaScript returns `undefined`.
+
+This mechanism is called the **Prototype Chain**.
+
+#### Example: Basic Prototypal Inheritance
+
+```javascript
+const parent = {
+    greet() {
+        console.log("Hello from parent");
+    }
+};
+
+const child = {
+    name: "Sajal"
+};
+
+// Set parent as the prototype of child
+Object.setPrototypeOf(child, parent);
+
+child.greet();
+console.log(child.name);
+```
+
+**Output:**
+
+```text
+Hello from parent
+Sajal
+```
+
+**Explanation:**
+
+- `child` has its own property called `name`.
+- `child` does not have a `greet()` method.
+- JavaScript searches the prototype of `child`.
+- It finds `greet()` inside `parent`.
+  - Therefore, `child.greet()` works.
+
+#### Understanding the Prototype Chain
+
+```text
+       child object
+       ├── name: "Sajal"
+       │
+       ▼
+       parent object
+       ├── greet()
+       │
+       ▼
+       Object.prototype
+       ├── toString()
+       ├── hasOwnProperty()
+       │
+       ▼
+       null
+```
+
+This is how JavaScript looks up inherited properties and methods.
+
+### 2. What is the Prototype Property?
+
+This is an important concept because interviewers often confuse developers with `prototype` and `__proto__`.
+
+They are related, but they are not the same.
+
+#### A. prototype
+
+The `prototype` property is available on constructor functions and is used as the prototype for objects created using that constructor with `new`.
+
+Example:
+
+```javascript
+function User(name) {
+    this.name = name;
+}
+
+User.prototype.greet = function () {
+    console.log(`Hello, ${this.name}`);
+};
+
+const user1 = new User("Sajal");
+
+user1.greet();
+```
+
+**Output:**
+
+```text
+Hello, Sajal
+```
+
+Here:
+
+- `User.prototype` is an object.
+- `user1` inherits from `User.prototype`.
+- The `greet()` method is shared through the prototype rather than being recreated for every instance.
+
+#### B. **proto**
+
+`__proto__` is a legacy accessor that exposes an object's internal prototype.
+
+```javascript
+console.log(user1.__proto__ === User.prototype);
+
+// Output:
+// true
+```
+
+A better modern way to inspect an object's prototype is:
+
+```javascript
+console.log(Object.getPrototypeOf(user1) === User.prototype);
+
+// Output:
+// true
+```
+
+#### prototype vs **proto**
+
+| Feature            | prototype                                           | **proto**                          |
+| ------------------ | --------------------------------------------------- | ---------------------------------- |
+| Belongs to         | Constructor functions                               | Objects through a legacy accessor  |
+| Purpose            | Defines the prototype used by constructed instances | Gets or sets an object's prototype |
+| Example            | `User.prototype`                                    | `user1.__proto__`                  |
+| Modern alternative | No direct replacement needed                        | `Object.getPrototypeOf()`          |
+
+**Important:** Not every function has a `prototype` property. For example, arrow functions cannot be used as constructors and do not have a constructor `prototype` property.
+
+### 3. What is Class Syntax in JavaScript?
+
+JavaScript introduced the `class` keyword in ES6 (ES2015).
+
+Class syntax provides a cleaner and more structured way to create objects and implement inheritance.
+
+Although class syntax looks similar to classes in Java or C++, JavaScript still uses prototypes internally for instance inheritance.
+
+#### Example: Creating a Class
+
+```javascript
+class User {
+    constructor(name) {
+        this.name = name;
+    }
+
+    greet() {
+        console.log(`Hello, ${this.name}`);
+    }
+}
+
+const user1 = new User("Sajal");
+const user2 = new User("Rahul");
+
+user1.greet();
+user2.greet();
+```
+
+**Output:**
+
+```text
+Hello, Sajal
+Hello, Rahul
+```
+
+**Explanation:**
+
+- `class User` defines a class.
+- `constructor()` initializes the object when it is created.
+- `new User()` creates a new instance.
+- `greet()` is defined on `User.prototype`, so instances share the method.
+
+We can verify this:
+
+```javascript
+console.log(
+    Object.getPrototypeOf(user1) === User.prototype
+);
+
+// Output:
+// true
+```
+
+This proves that JavaScript classes use prototypes internally.
+
+### 4. Implementing Inheritance Using Constructor Functions
+
+Before ES6, developers commonly implemented inheritance using constructor functions and prototypes.
+
+**Example:**
+
+```javascript
+function Animal(name) {
+    this.name = name;
+}
+
+Animal.prototype.eat = function () {
+    console.log(`${this.name} is eating`);
+};
+
+function Dog(name, breed) {
+    Animal.call(this, name);
+
+    this.breed = breed;
+}
+
+// Establish prototype inheritance
+Dog.prototype = Object.create(Animal.prototype);
+
+// Restore constructor reference
+Dog.prototype.constructor = Dog;
+
+Dog.prototype.bark = function () {
+    console.log(`${this.name} is barking`);
+};
+
+const dog = new Dog("Tommy", "Labrador");
+
+dog.eat();
+dog.bark();
+```
+
+**Output:**
+
+```text
+Tommy is eating
+Tommy is barking
+```
+
+**Explanation:**
+
+1. `Animal` is the parent constructor function.
+2. `Dog` is the child constructor function.
+3. `Animal.call(this, name)` executes the parent constructor with the new Dog instance as `this`.
+4. `Object.create(Animal.prototype)` creates an object whose prototype is `Animal.prototype`.
+5. `Dog.prototype` is assigned that object.
+6. The `constructor` property is restored to `Dog`.
+7. The Dog instance can access methods from both `Dog.prototype` and `Animal.prototype`.
+
+**Important:** `Animal.call()` initializes instance properties, whereas `Object.create()` establishes prototype inheritance. Both are needed for this pattern.
+
+### 5. Implementing Inheritance Using Class Syntax
+
+ES6 introduced `extends` and `super` to simplify inheritance.
+
+We can rewrite the previous example using classes.
+
+```javascript
+class Animal {
+    constructor(name) {
+        this.name = name;
+    }
+
+    eat() {
+        console.log(`${this.name} is eating`);
+    }
+}
+
+class Dog extends Animal {
+    constructor(name, breed) {
+        super(name);
+
+        this.breed = breed;
+    }
+
+    bark() {
+        console.log(`${this.name} is barking`);
+    }
+}
+
+const dog = new Dog("Tommy", "Labrador");
+
+dog.eat();
+dog.bark();
+```
+
+**Output:**
+
+```text
+Tommy is eating
+Tommy is barking
+```
+
+**Explanation:**
+
+- `Animal` is the parent class.
+- `Dog extends Animal` establishes inheritance.
+- `super(name)` calls the parent constructor.
+- `Dog` inherits the `eat()` method from `Animal.prototype`.
+- `Dog` defines its own `bark()` method.
+
+#### What is super()?
+
+`super()` calls the parent class constructor from a derived class constructor.
+
+Example:
+
+```javascript
+class Parent {
+    constructor(name) {
+        this.name = name;
+    }
+}
+
+class Child extends Parent {
+    constructor(name, age) {
+        super(name);
+
+        this.age = age;
+    }
+}
+
+const child = new Child("Sajal", 27);
+
+console.log(child.name); // Sajal
+console.log(child.age);  // 27
+```
+
+**Important:**
+
+- In a derived class constructor, you must call `super()` before accessing `this`.
+- `super.method()` can also be used to call a parent class method.
+
+### 6. How Does Class Inheritance Work Internally?
+
+Consider:
+
+```javascript
+class Animal {
+    eat() {
+        console.log("Eating");
+    }
+}
+
+class Dog extends Animal {
+    bark() {
+        console.log("Barking");
+    }
+}
+
+const dog = new Dog();
+```
+
+The prototype chain looks conceptually like this:
+
+```text
+dog instance
+    |
+    | [[Prototype]]
+    ▼
+Dog.prototype
+    |
+    | [[Prototype]]
+    ▼
+Animal.prototype
+    |
+    | [[Prototype]]
+    ▼
+Object.prototype
+    |
+    ▼
+null
+```
+
+When we execute:
+
+```javascript
+dog.eat();
+```
+
+JavaScript:
+
+1. Searches for `eat()` inside `dog`.
+2. Does not find it.
+3. Searches inside `Dog.prototype`.
+4. Does not find it.
+5. Searches inside `Animal.prototype`.
+6. Finds `eat()` and executes it.
+
+This is prototypal inheritance working behind class syntax.
+
+### 7. Prototypal Inheritance vs Class Syntax
+
+| Feature            | Prototypal Inheritance                   | Class Syntax                            |
+| ------------------ | ---------------------------------------- | --------------------------------------- |
+| Introduction       | Core JavaScript mechanism                | ES6 (ES2015)                            |
+| Approach           | Objects inherit from other objects       | Uses class declarations and expressions |
+| Syntax             | `Object.create()`, constructor functions | `class`, `extends`, `super`             |
+| Inheritance        | Established through prototype links      | Established using `extends`             |
+| Constructor        | Constructor functions are commonly used  | Uses `constructor()`                    |
+| Parent constructor | `Parent.call(this, ...)`                 | `super(...)`                            |
+| Method sharing     | Methods are placed on prototypes         | Class methods are placed on prototypes  |
+| Readability        | Can be more verbose                      | More structured and readable            |
+
+**Important conclusion:**
+
+JavaScript is fundamentally prototype-based. ES6 class syntax provides a more convenient abstraction over the prototype inheritance mechanism, with some additional language semantics.
+
+### 8. Important Differences Between Class Syntax and Constructor Functions
+
+Although class syntax uses prototypes internally, classes are not exactly identical to traditional constructor functions.
+
+Some important differences:
+
+#### A. Classes must be called using new
+
+```javascript
+class User {}
+
+User(); // TypeError
+```
+
+But a regular constructor function can technically be called without `new`:
+
+```javascript
+function User() {
+    this.name = "Sajal";
+}
+
+User(); // Allowed in non-strict mode, but this may be global
+```
+
+Calling a constructor function without `new` is generally unsafe.
+
+#### B. Class methods are non-enumerable
+
+```javascript
+class User {
+    greet() {}
+}
+
+console.log(
+    Object.keys(User.prototype)
+);
+
+// Output:
+// []
+```
+
+Class methods are non-enumerable properties on the prototype.
+
+#### C. Class bodies execute in strict mode
+
+JavaScript class bodies automatically execute in strict mode, even if the surrounding script is not strict.
+
+#### D. Classes have temporal dead zone behavior
+
+Class declarations cannot be accessed before their declaration is evaluated.
+
+```javascript
+const user = new User();
+
+class User {}
+```
+
+This throws a `ReferenceError`.
+
+### 9. Real-World Example: MERN Application
+
+Imagine building an e-commerce application.
+
+We have different types of users:
+
+- Admin
+- Customer
+- Seller
+
+All users share common properties and methods, such as name, email, and login.
+
+Using class inheritance:
+
+```javascript
+class User {
+    constructor(name, email) {
+        this.name = name;
+        this.email = email;
+    }
+
+    login() {
+        console.log(`${this.name} logged in`);
+    }
+}
+
+class Admin extends User {
+    manageUsers() {
+        console.log("Managing users");
+    }
+}
+
+class Customer extends User {
+    placeOrder() {
+        console.log("Placing order");
+    }
+}
+
+const admin = new Admin("Sajal", "admin@example.com");
+const customer = new Customer("Rahul", "rahul@example.com");
+
+admin.login();
+admin.manageUsers();
+
+customer.login();
+customer.placeOrder();
+```
+
+**Output:**
+
+```text
+Sajal logged in
+Managing users
+Rahul logged in
+Placing order
+```
+
+This demonstrates how shared behavior can be inherited while individual classes implement their own functionality.
+
+**Practical note:** In real MERN applications, JavaScript classes are useful in certain domain models and service abstractions, but React components and backend business logic do not always need class inheritance. Composition is often preferable when behavior needs to be combined flexibly.
+
+### 10. Important Interview Questions
+
+**Q1. What is prototypal inheritance in JavaScript?**
+
+Prototypal inheritance is JavaScript's inheritance mechanism in which objects inherit properties and methods from other objects through the prototype chain. When a property is not found on an object, JavaScript searches its prototype and continues up the chain until the property is found or the chain ends.
+
+**Q2. Is JavaScript class-based or prototype-based?**
+
+JavaScript is fundamentally prototype-based. ES6 introduced class syntax to provide a cleaner way to create objects and implement inheritance, but instances still inherit methods through prototypes.
+
+**Q3. What is the difference between prototype and **proto**?**
+
+`prototype` is a property of constructor functions that defines the prototype used by instances created with `new`. `__proto__` is a legacy accessor that exposes an object's internal prototype.
+
+**Q4. What is the difference between Object.create() and new?**
+
+`Object.create()` creates an object with a specified prototype without invoking a constructor function.
+
+`new` creates an instance using a constructor function or class, initializes its `this`, and establishes the appropriate prototype link.
+
+**Q5. What is the purpose of extends in JavaScript?**
+
+The `extends` keyword establishes inheritance between classes. The child class inherits accessible methods and static properties from the parent class through JavaScript's prototype mechanisms.
+
+**Q6. What is the purpose of super()?**
+
+`super()` invokes the parent class constructor from a derived class constructor. It allows the child class to initialize inherited properties before initializing its own properties.
+
+**Q7. Are class methods stored inside every object instance?**
+
+No. Class methods are stored on the class's prototype and shared by all instances. Instance properties initialized in the constructor belong to individual instances.
+
+**Q8. What happens when JavaScript cannot find a property in the prototype chain?**
+
+JavaScript continues searching until it reaches `null`. If the property is not found, the result is `undefined`.
+
+**Q9. Can we achieve inheritance without using the class keyword?**
+
+Yes. JavaScript supports prototypal inheritance directly using `Object.create()`, constructor functions, and prototype manipulation.
+
+**Q10. Is class syntax just syntactic sugar over prototypes?**
+
+Class syntax provides a cleaner abstraction over JavaScript's prototype system, but it also introduces specific semantics such as mandatory `new`, strict-mode class bodies, and special handling of constructors and methods. Therefore, it is more accurate to say that classes are built on top of the prototype system rather than being identical to constructor functions.
+
+### 11. Quick Revision
+
+- JavaScript uses prototypal inheritance internally.
+- Objects can inherit properties and methods through their prototype chain.
+- Every ordinary object has an internal `[[Prototype]]` link.
+- `prototype` is a property commonly found on constructor functions.
+- `__proto__` is a legacy accessor for an object's prototype.
+- `Object.create()` creates an object with a specified prototype.
+- ES6 introduced class syntax in 2015.
+- `extends` establishes class inheritance.
+- `super()` calls the parent constructor.
+- Class methods are stored on the prototype, not duplicated in every instance.
+- JavaScript classes are built on the prototype inheritance mechanism.
+- Class syntax is more structured and readable, but JavaScript remains prototype-based.
+

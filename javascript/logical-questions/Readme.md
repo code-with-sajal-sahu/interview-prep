@@ -606,3 +606,182 @@ Sajal
 
 4. console.log() prints "Sajal".
 
+
+# Question 20.
+
+```javascript
+console.log("Start");
+
+setTimeout(() => {
+    console.log("setTimeout");
+}, 0);
+
+Promise.resolve().then(() => {
+    console.log("Promise.then");
+});
+
+process.nextTick(() => {
+    console.log("process.nextTick");
+});
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+End
+process.nextTick
+Promise.then
+setTimeout
+```
+
+**Step-by-Step Explanation**
+
+*Step 1: Synchronous execution*
+
+```javascript
+console.log("Start");
+```
+
+Output: `Start`
+
+*Step 2: Schedule setTimeout callback*
+
+```javascript
+setTimeout(() => {
+    console.log("setTimeout");
+}, 0);
+```
+
+The timer callback is scheduled for later execution.
+
+*Step 3: Schedule Promise callback*
+
+```javascript
+Promise.resolve().then(() => {
+    console.log("Promise.then");
+});
+```
+
+The Promise callback is added to the Microtask Queue.
+
+*Step 4: Schedule process.nextTick callback*
+
+```javascript
+process.nextTick(() => {
+    console.log("process.nextTick");
+});
+```
+
+The callback is added to Node.js's nextTick queue.
+
+*Step 5: Continue synchronous execution*
+
+```javascript
+console.log("End");
+```
+
+Output: `End`
+
+*Step 6: Process queued callbacks*
+
+Node.js processes the scheduled callbacks in this order:
+
+1. `process.nextTick()` executes first.
+2. Promise microtasks execute next.
+3. The timer callback executes when eligible.
+
+# Question 21.
+
+```javascript
+console.log("Start");
+
+process.nextTick(() => {
+    console.log("NextTick 1");
+
+    process.nextTick(() => {
+        console.log("NextTick 2");
+    });
+});
+
+Promise.resolve().then(() => {
+    console.log("Promise 1");
+
+    process.nextTick(() => {
+        console.log("NextTick 3");
+    });
+
+    Promise.resolve().then(() => {
+        console.log("Promise 2");
+    });
+});
+
+setTimeout(() => {
+    console.log("setTimeout");
+}, 0);
+
+console.log("End");
+```
+
+**Output in a typical Node.js CommonJS module:**
+
+```text
+Start
+End
+NextTick 1
+NextTick 2
+Promise 1
+Promise 2
+NextTick 3
+setTimeout
+```
+
+**Explanation**
+
+1. `Start` and `End` execute synchronously.
+2. The initial nextTick queue contains `NextTick 1`.
+3. `NextTick 1` executes and schedules `NextTick 2`.
+4. `NextTick 2` executes before Promise microtasks.
+5. `Promise 1` executes.
+6. It schedules `NextTick 3` and `Promise 2`.
+7. `Promise 2` executes as part of the ongoing microtask checkpoint.
+8. After the microtask checkpoint, Node.js processes `NextTick 3`.
+9. The timer callback executes afterward.
+
+# Question 22.
+
+```javascript
+const parent = {
+    name: "Parent",
+
+    greet() {
+        console.log(`Hello ${this.name}`);
+    }
+};
+
+const child = Object.create(parent);
+
+child.name = "Child";
+
+child.greet();
+
+console.log(child.hasOwnProperty("name"));
+console.log(child.hasOwnProperty("greet"));
+```
+
+**Output**
+
+```text
+Hello Child
+true
+false
+```
+
+**Explanation**
+
+- `child.name` is its own property, so `this.name` is `"Child"`.
+- `greet()` is inherited from `parent`, but `this` refers to `child` when called as `child.greet()`.
+- `hasOwnProperty("name")` returns `true` because `name` belongs directly to `child`.
+- `hasOwnProperty("greet")` returns `false` because `greet` belongs to its prototype.
