@@ -5098,15 +5098,274 @@ Event handlers are your own functions that will be triggered in response to inte
 
 - `document` is accessible as window.document.
 
-## 34. Accessor Functions
+## 34. Accessor Functions (Getters and Setters)
 
-ES5 introduced javascript accessors. The accessor functions get or set properties on an object Setters use the set keyword and getters use the get keyword.
+JavaScript introduced getter and setter syntax in ECMAScript 5 (ES5).
 
-## 37. Shadowing
+Getters and setters are special methods that allow us to define custom behavior when accessing or modifying an object's properties.
+
+- **Getter (`get`):** Executes when we read a property.
+- **Setter (`set`):** Executes when we assign a value to a property.
+
+They are also known as **accessor properties**.
+
+### 1. Getter
+
+A getter is a special method that executes when we access a property.
+
+**Example:**
+
+```javascript
+const user = {
+    firstName: "Sajal",
+    lastName: "Sharma",
+
+    get fullName() {
+        return `${this.firstName} ${this.lastName}`;
+    }
+};
+
+console.log(user.fullName);
+
+// Output:
+// Sajal Sharma
+```
+
+**Explanation:**
+
+- `get fullName()` defines a getter.
+- When we access `user.fullName`, the getter executes automatically.
+- We don't need to call it like a normal function.
+- It returns the full name by combining the first and last names.
+
+**Important:** Access a getter like a property, not like a function.
+
+```javascript
+console.log(user.fullName);   // Correct
+console.log(user.fullName()); // TypeError
+```
+
+### 2. Setter
+
+A setter is a special method that executes when we assign a value to a property.
+
+**Example:**
+
+```javascript
+const user = {
+    firstName: "Sajal",
+    lastName: "Sharma",
+
+    set fullName(value) {
+        const names = value.split(" ");
+
+        this.firstName = names[0];
+        this.lastName = names[1];
+    },
+
+    get fullName() {
+        return `${this.firstName} ${this.lastName}`;
+    }
+};
+
+user.fullName = "Rahul Verma";
+
+console.log(user.firstName); // Rahul
+console.log(user.lastName);  // Verma
+console.log(user.fullName);  // Rahul Verma
+```
+
+**Explanation:**
+
+- `set fullName(value)` defines a setter.
+- When we assign a value to `user.fullName`, the setter executes automatically.
+- The setter splits the supplied value and updates the object's properties.
+
+**Important:** A setter accepts exactly one parameter.
+
+### 3. Real-World Example: Validation Using Setters
+
+Suppose we have a user object and want to prevent negative ages from being assigned.
+
+Without a setter, we would need to validate the value separately every time.
+
+Using a setter, we can centralize the validation logic.
+
+```javascript
+const user = {
+    _age: 0,
+
+    set age(value) {
+        if (value < 0) {
+            console.log("Age cannot be negative");
+            return;
+        }
+
+        this._age = value;
+    },
+
+    get age() {
+        return this._age;
+    }
+};
+
+user.age = 25;
+
+console.log(user.age); // 25
+
+user.age = -10;
+// Age cannot be negative
+
+console.log(user.age); // 25
+```
+
+**Explanation:**
+
+- The setter validates the incoming value.
+- If the age is negative, it rejects the assignment.
+- Otherwise, it updates `_age`.
+- The getter returns the stored age.
+
+**Note:** `_age` is a naming convention indicating an internal property. It does not make the property truly private.
+
+### 4. Getters and Setters in ES6 Classes
+
+Getters and setters can also be defined inside JavaScript classes.
+
+```javascript
+class User {
+    constructor(name) {
+        this._name = name;
+    }
+
+    get name() {
+        return this._name;
+    }
+
+    set name(value) {
+        if (!value) {
+            console.log("Name is required");
+            return;
+        }
+
+        this._name = value;
+    }
+}
+
+const user = new User("Sajal");
+
+console.log(user.name); // Sajal
+
+user.name = "Rahul";
+
+console.log(user.name); // Rahul
+```
+
+### 5. Getter vs Setter
+
+| Feature | Getter | Setter |
+|---|---|---|
+| Keyword | `get` | `set` |
+| Purpose | Read a property | Assign or update a property |
+| Execution | When property is accessed | When property is assigned |
+| Parameters | No parameters | Exactly one parameter |
+| Return value | Can return a computed value | Return value is ignored |
+| Invocation | `obj.property` | `obj.property = value` |
+
+### 6. Getter vs Normal Function
+
+```javascript
+const user = {
+    firstName: "Sajal",
+    lastName: "Sharma",
+
+    get fullName() {
+        return `${this.firstName} ${this.lastName}`;
+    },
+
+    getFullName() {
+        return `${this.firstName} ${this.lastName}`;
+    }
+};
+
+// Getter
+console.log(user.fullName);
+
+// Normal function
+console.log(user.getFullName());
+```
+
+**Difference:**
+
+- Getter is accessed like a property.
+- A normal function is invoked using parentheses.
+- Getters are useful when a property needs custom logic or a computed value.
+
+### 7. Important Points to Remember
+
+1. Getters and setters were introduced in ES5.
+2. Getters use the `get` keyword.
+3. Setters use the `set` keyword.
+4. Getters execute when a property is accessed.
+5. Setters execute when a property is assigned.
+6. A getter must have zero parameters.
+7. A setter must have exactly one parameter.
+8. A getter can calculate and return a value dynamically.
+9. A setter can validate data before updating a property.
+10. Getters and setters are not ordinary function calls; they are accessor properties.
+
+### 8. Important Interview Questions
+
+**Q1. What are getters and setters in JavaScript?**
+
+Getters and setters are accessor properties that allow us to define custom behavior when reading or assigning object properties. Getters use the `get` keyword, while setters use the `set` keyword.
+
+**Q2. Why do we use getters and setters?**
+
+They help us encapsulate property access, perform validation, calculate values dynamically, and control how object properties are read or updated.
+
+**Q3. Can we call a getter like a normal function?**
+
+No. A getter is accessed like a property.
+
+```javascript
+obj.name;    // Correct
+obj.name();  // Incorrect
+```
+
+**Q4. Can a setter return a value?**
+
+A setter can contain a return statement, but the returned value is ignored when assigning to the property.
+
+**Q5. Can we define both getter and setter for the same property?**
+
+Yes. We can define both to control reading and updating the same property.
+
+**Q6. What happens if we define a getter without a setter?**
+
+The property is effectively read-only through normal assignment. In strict mode, assigning to it throws a TypeError; in non-strict mode, the assignment is generally ignored.
+
+**Q7. Are getters and setters useful in React?**
+
+They are available in JavaScript objects and classes, but React applications generally use state, props, and derived values instead of relying heavily on getters and setters for component data.
+
+### 9. Quick Revision
+
+- Accessors were introduced in ES5.
+- Getter reads a property using `get`.
+- Setter updates a property using `set`.
+- Getters are accessed without parentheses.
+- Setters are triggered through assignment.
+- Getters can return computed values.
+- Setters can validate incoming values.
+- Both can be defined together for the same property.
+- They are useful for controlled property access and encapsulation.
+
+## 35. Shadowing
 
 When a variable declared inside a specific scope shares the same name as a variable declared in an outside scope, variable shadowing occurs. We say that the inner variable shadows the outside variable.
 
-## 38. ## What Is the `this` Keyword in JavaScript?
+## 36. What Is the `this` Keyword in JavaScript?
 
 The `this` keyword in JavaScript refers to the execution context of a function. Its value depends on how a function is called.
 
@@ -5429,7 +5688,7 @@ Lexical `this` means an arrow function inherits the `this` value from the scope 
 - **`apply()`:** Invokes a function with a specified `this` and an array of arguments.
 - **`bind()`:** Returns a new function with a specified `this` binding.
 
-## 39. ## What Are Synchronous and Asynchronous Functions in JavaScript?
+## 37. What Are Synchronous and Asynchronous Functions in JavaScript?
 
 JavaScript supports both synchronous and asynchronous operations.
 
@@ -5733,7 +5992,7 @@ No. It schedules a callback that becomes eligible after the specified delay. It 
 - **Async/Await:** Cleaner syntax for handling Promises.
 - **JavaScript:** Synchronous execution model with asynchronous capabilities.
 
-## 40. ## What Is IIFE (Immediately Invoked Function Expression) in JavaScript?
+## 38. What Is IIFE (Immediately Invoked Function Expression) in JavaScript?
 
 IIFE stands for **Immediately Invoked Function Expression**.
 
@@ -5963,7 +6222,7 @@ A normal function expression is defined and stored in a variable or passed somew
 - **Return value:** Can return values.
 - **Modern usage:** Less common due to ES modules and block-scoped variables, but still useful.
 
-## 41. ## Pass by Value vs Pass by Reference in JavaScript
+## 39. Pass by Value vs Pass by Reference in JavaScript
 
 In JavaScript, arguments are passed to functions by value. However, the behavior differs depending on whether the value is a primitive or an object reference.
 
@@ -6202,14 +6461,14 @@ Only the local parameter gets a new reference. The original variable remains unc
 
 JavaScript uses pass by value for all function arguments. For objects and arrays, it copies the reference value, which allows functions to modify the original object's properties, but reassignment of the parameter does not change the original variable.
 
-## 42. Why does removing the disabled attribute in DevTools make a button functional in plain HTML/JS, but not in React?
-In plain HTML with JavaScript, when you add an onclick handler directly to a button, the event listener is attached at the DOM level. If you remove the disabled attribute using Chrome DevTools, the button immediately becomes functional because the DOM event handler is still intact.
+## 40. Why does removing the disabled attribute in DevTools make a button functional in plain HTML/JS, but not in React?
+In plain HTML with JavaScript, when we add an onclick handler directly to a button, the event listener is attached at the DOM level. If we remove the disabled attribute using Chrome DevTools, the button immediately becomes functional because the DOM event handler is still intact.
 
-In React, things work differently. React uses a virtual DOM and a synthetic event system to control how elements behave. When you set disabled={true} in React, React doesn’t just set the DOM attribute — it also ensures that the button’s onClick will not fire while React considers it disabled.
+In React, things work differently. React uses a virtual DOM and a synthetic event system to control how elements behave. When we set disabled={true} in React, React doesn’t just set the DOM attribute — it also ensures that the button’s onClick will not fire while React considers it disabled.
 
-So, even if you manually remove the disabled attribute from the real DOM in DevTools, React’s internal state still says the button is disabled, and React’s synthetic event system prevents the onClick from firing. On the next re-render, React may even put the attribute back.
+So, even if we manually remove the disabled attribute from the real DOM in DevTools, React’s internal state still says the button is disabled, and React’s synthetic event system prevents the onClick from firing. On the next re-render, React may even put the attribute back.
 
-## 43. Undefined vs Not Defined in JavaScript
+## 41. Undefined vs Not Defined in JavaScript
 
 In JavaScript, `undefined` and `not defined` are two different concepts.
 
@@ -6450,7 +6709,7 @@ Yes. Their bindings are created when the scope is instantiated, but they remain 
 Undefined means a variable has been declared and initialized with the default value `undefined`, but not defined means the variable cannot be found in the accessible scope, and accessing it results in a `ReferenceError`.
 
 
-## 44. Execution Context in JavaScript?
+## 42. Execution Context in JavaScript?
 
 An **Execution Context** is the environment in which JavaScript code is evaluated and executed.
 
@@ -6755,3 +7014,5 @@ This eventually results in a `RangeError: Maximum call stack size exceeded` in t
 **One-Line Interview Answer:**
 
 An Execution Context is the environment in which JavaScript code is executed. It manages variables, functions, scope, and execution flow. It is commonly explained using two components: the Memory Component (Variable Environment) and the Code Component (Thread of Execution).
+
+## 43. 

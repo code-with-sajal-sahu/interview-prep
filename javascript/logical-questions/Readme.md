@@ -568,3 +568,41 @@ The exact response time depends on the network and server.
 5. The callback executes when the current synchronous execution and higher-priority microtasks allow it.
 
 # Question 19. 
+
+```javascript
+const user = {
+    _name: "John",
+
+    get name() {
+        console.log("Getter called");
+        return this._name;
+    },
+
+    set name(value) {
+        console.log("Setter called");
+        this._name = value;
+    }
+};
+
+user.name = "Sajal";
+console.log(user.name);
+```
+
+**Output**
+
+```text
+Setter called
+Getter called
+Sajal
+```
+
+**Explanation**
+
+1. user.name = "Sajal" :arrow_right: Setter executes and updates this._name.
+
+2. console.log(user.name) :arrow_right: Getter executes.
+
+3. Getter returns "Sajal".
+
+4. console.log() prints "Sajal".
+
