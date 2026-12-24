@@ -1803,17 +1803,96 @@ However, CPU-intensive synchronous operations can block the Event Loop, so we sh
 - Worker Threads help handle CPU-intensive JavaScript tasks.
 - Event Loop lag is an important performance metric.
 
-### 13. Possible Follow-up Interview Questions
+## Q. What is the role of libuv in Node.js?
 
-1. What is the difference between the Call Stack and Event Loop?
-2. What is libuv, and what is its role in Node.js?
-3. What are the different phases of the Node.js Event Loop?
-4. What is the difference between Microtasks and Macrotasks?
-5. What is the difference between `process.nextTick()` and `Promise.then()`?
-6. What is the difference between `setTimeout()` and `setImmediate()`?
-7. Does Node.js execute callbacks on a separate thread?
-8. What happens when the Call Stack is blocked?
-9. What is Event Loop lag, and how can we monitor it?
-10. How does Node.js handle multiple concurrent requests?
-11. What is the difference between concurrency and parallelism?
-12. How does libuv's thread pool work?
+Imagine your Node.js application receives a request to read a file. Reading a file takes some time. Now, should Node.js stop handling other requests until that file is read?
+
+Of course not! That would make the application slow.
+
+This is where **libuv** comes into the picture.
+
+**libuv is a C library that helps Node.js handle asynchronous operations without blocking the main JavaScript thread.**
+
+It mainly provides three things:
+
+1. **Event Loop:** Manages callbacks and helps execute completed asynchronous operations.
+2. **Thread Pool:** Handles certain operations in the background, such as file system operations, some DNS operations, cryptography and compression.
+3. **Asynchronous I/O:** Uses operating-system mechanisms to handle operations like network communication efficiently.
+
+### Let's understand with code
+
+```javascript
+const fs = require("fs");
+
+console.log("Start");
+
+fs.readFile("data.txt", "utf8", (err, data) => {
+  console.log("File reading completed");
+});
+
+console.log("End");
+```
+
+**Output:**
+
+```text
+Start
+End
+File reading completed
+```
+
+Why does this happen?
+
+When Node.js encounters `fs.readFile()`, it starts the file-reading operation without making the main JavaScript thread wait.
+
+For this operation, libuv uses its thread pool to perform the file system work.
+
+Meanwhile, JavaScript continues executing the next line and prints `End`.
+
+Once the file has been read, the callback becomes ready to execute. The Event Loop makes sure it gets executed when the JavaScript thread is available.
+
+That's the basic idea: **libuv allows Node.js to perform certain time-consuming operations in the background while JavaScript continues handling other work.**
+
+### How are V8 and libuv different?
+
+- **V8:** Executes JavaScript code.
+- **libuv:** Handles the Event Loop, asynchronous I/O and thread pool.
+
+For example, when you write `console.log("Hello")`, V8 executes that JavaScript code.
+
+When you perform an asynchronous file-reading operation, Node.js uses libuv to handle the underlying asynchronous work.
+
+### One important thing to remember
+
+Not every asynchronous operation uses the libuv thread pool.
+
+For example:
+- File system operations generally use the thread pool.
+- Network operations like HTTP and TCP communication generally use operating-system mechanisms.
+- Some cryptographic and compression operations use the thread pool.
+
+The default libuv thread pool size is **4**, and we can configure it using the `UV_THREADPOOL_SIZE` environment variable.
+
+---
+
+### Interview-Ready Answer
+
+"libuv is a C library used internally by Node.js to handle asynchronous operations.
+
+Its main role is to provide the Event Loop, manage the thread pool, and handle asynchronous I/O operations.
+
+For example, when we use `fs.readFile()` to read a file, libuv can use its thread pool to perform that operation without blocking the main JavaScript thread. Meanwhile, Node.js can continue executing other JavaScript code.
+
+For network operations, libuv generally uses operating-system mechanisms instead of its thread pool.
+
+So basically, libuv plays an important role in making Node.js non-blocking and efficient when handling multiple operations concurrently."
+
+### Remember this simple difference
+
+| V8                                                   | libuv                                                |
+|------------------------------------------------------|------------------------------------------------------|
+| Executes JavaScript.                                 | Handles asynchronous operations.                     |
+| Written primarily in C++.                            | Written in C.                                        |
+| Handles JavaScript execution and garbage collection. | Provides Event Loop, thread pool and I/O mechanisms. |
+
+

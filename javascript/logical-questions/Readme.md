@@ -785,3 +785,48 @@ false
 - `greet()` is inherited from `parent`, but `this` refers to `child` when called as `child.greet()`.
 - `hasOwnProperty("name")` returns `true` because `name` belongs directly to `child`.
 - `hasOwnProperty("greet")` returns `false` because `greet` belongs to its prototype.
+
+# Question 23.
+
+What will be the value of count
+
+```jsx
+const [count, setCount] = useState(0);
+
+const increment = () => {
+  setCount(count + 1);
+  setCount(count + 1);
+  setCount(count + 1);
+};
+```
+Answer:
+```text
+1
+```
+**Explanation**
+
+All three calls use the same `count` value from the current render.
+
+If `count` is `0`, all three calls request the value `1`.
+
+# Question 24
+
+```jsx
+const [count, setCount] = useState(0);
+
+const increment = () => {
+  setCount(prev => prev + 1);
+  setCount(prev => prev + 1);
+  setCount(prev => prev + 1);
+};
+```
+
+Answer:
+```text
+3
+```
+
+**Explanation**
+
+Each updater function receives the result of the previous update, so React processes them in sequence.
+
